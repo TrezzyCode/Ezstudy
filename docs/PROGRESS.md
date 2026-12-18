@@ -117,3 +117,17 @@
 
 下一步
 - 阶段 8：发布准备（版本号、Release、打包 zip）、分发与推广。
+
+## 阶段 7 补充：PDF / Word 导出规范（2026-12-19）
+
+起因：用户指出 Skill 没有规定智能体怎么生成 PDF / Word，有的智能体会用自己的方式硬转，导致排版乱、重叠、没有设计。
+
+已完成
+- 硬规则：SKILL.md 第 7 步和 `references/export.md` 规定所有 PDF / Word 只能用 `export_notes.py` 生成，不许用通用文档 Skill、pandoc、LibreOffice、自己写的 python-docx / reportlab 代码或打印聊天记录。
+- 笔记 Markdown 写法规范（只放笔记、一个标题、最多三级标题、表格不超过 6 列、代码行不超过 88 字符、答案放 `<details>` 等）。
+- `export_notes.py`：
+  - 导出前自动检查排版问题，打印 `LAYOUT:` 警告；`--lint-only` 只检查。
+  - `--preview DIR`：把 PDF（和 Word，需要 LibreOffice）的前几页渲染成图片，规定发送前必须看。
+- 压力测试发现并修复的排版问题：表格平均分列宽导致短列拆字、长文本挤成一条；Chrome PDF 里二级标题会在页底被切成两半；reportlab 代码行溢出页面、嵌套列表编号接着上一级数；长单词和链接撑出单元格。
+- 三个示例的导出改为从去掉对话句的 `*-notes.md` 生成，重新导出并逐页看过预览。
+- 单元测试 76 个通过（新增 5 个），Python 3.13 和 3.9 都通过；skills-ref 0 错误。

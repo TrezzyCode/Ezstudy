@@ -27,6 +27,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import unicodedata
 import zipfile
 from pathlib import Path
 
@@ -179,6 +180,15 @@ def parse_markdown(src: str, base: Path) -> list[tuple]:
     return blocks
 
 
+def is_label(runs: list[Run]) -> bool:
+    """A short paragraph that introduces what follows ("**Answers**", "Self-test:"):
+    it must stay on the same page as the next block."""
+    text = plain(runs).strip()
+    if not text or len(text) > 40:
+        return False
+    return all("b" in sty for t, sty, _ in runs if t.strip()) or text.endswith((":", "："))
+
+
 def plain(runs: list[Run]) -> str:
     return "".join(r[0] for r in runs)
 
@@ -217,6 +227,114 @@ def render_mermaid(blocks: list[tuple], workdir: Path) -> tuple[list[tuple], lis
     return out, notes
 
 
+def text_width(s: str) -> int:
+    """Display width: CJK and full-width characters count as 2."""
+    return sum(2 if unicodedata.east_asian_width(ch) in ("W", "F") else 1 for ch in s)
+
+
+# A "word" for column sizing: a formula such as O(n log n) counts as one word.
+WORD_RE = re.compile(r"[^\s/、，,(]*\([^)]*\)[^\s/、，,]*|[^\s/、，,]+")
+
+
+def col_weights(head: list, rows: list, avail: int = 88) -> list[float]:
+    """Relative column widths from content. Each column first gets its longest unbreakable
+    word (so "O(n^2)" or "稳定" never splits mid-word), then the rest of the line is shared
+    in proportion to how much longer text each column holds. `avail` is the line width in
+    characters (CJK count as 2)."""
+    n = len(head)
+    need, pref = [], []
+    for j in range(n):
+        col = [plain(head[j])] + [plain(r[j]) if j < len(r) else "" for r in rows]
+        # CJK text may break between any two characters, so a CJK run only needs room
+        # for about 4 of them; a Latin word or formula must fit whole (up to 16).
+        word = max((min(text_width(w), 8) if text_width(w) > len(w) else min(len(w), 16)
+                    for c in col for w in WORD_RE.findall(c)), default=1)
+        need.append(max(word, 3) + 2)          # + cell padding
+        pref.append(max(min(max(text_width(c) for c in col), 60), need[-1]))
+    room = avail - sum(need)
+    if room <= 0:
+        widths = need
+    else:
+        extra = [p - m for p, m in zip(pref, need)]
+        total_extra = sum(extra) or 1
+        widths = [m + room * e / total_extra for m, e in zip(need, extra)]
+    total = sum(widths)
+    return [w / total for w in widths]
+
+
+LINT_LIMITS = {"table_cols": 6, "cell_chars": 90, "code_line": 88, "heading_depth": 3}
+
+
+def lint_markdown(src: str, blocks: list[tuple]) -> list[str]:
+    """Problems that make exported pages hard to read. Fix the notes, then export."""
+    out = []
+    for b in blocks:
+        if b[0] == "table":
+            head, rows = b[1], b[2]
+            name = plain(head[0])[:20] or "table"
+            if len(head) > LINT_LIMITS["table_cols"]:
+                out.append(f"table '{name}' has {len(head)} columns; keep tables to {LINT_LIMITS['table_cols']} "
+                           "or fewer (split it, or turn it into a list)")
+            long_cells = [plain(c) for r in rows for c in r if text_width(plain(c)) > LINT_LIMITS["cell_chars"] * 2]
+            if long_cells:
+                out.append(f"table '{name}' has {len(long_cells)} cell(s) longer than about "
+                           f"{LINT_LIMITS['cell_chars']} characters; move long text below the table")
+        elif b[0] == "code":
+            longest = max((len(line) for line in b[2].split("\n")), default=0)
+            if longest > LINT_LIMITS["code_line"]:
+                out.append(f"code block has a {longest}-character line; break lines at about "
+                           f"{LINT_LIMITS['code_line']} characters")
+        elif b[0] == "h" and b[1] > LINT_LIMITS["heading_depth"] + 1:
+            out.append(f"heading level {b[1]} ('{plain(b[2])[:30]}'); use # to ###, deeper levels print like body text")
+        elif b[0] == "img" and not Path(b[1]).exists():
+            out.append(f"image not found: {b[1]}")
+        elif b[0] == "p":
+            text = plain(b[1])
+            if re.search(r"PDF", text) and re.search(r"Word", text) and re.search(r"[?？]", text):
+                out.append("the export question is in the notes; the file should hold only the notes, "
+                           "not chat lines")
+    h1 = sum(1 for b in blocks if b[0] == "h" and b[1] == 1)
+    if h1 != 1:
+        out.append(f"{h1} top-level '# ' headings; use exactly one (the document title)")
+    for tag in sorted(set(re.findall(r"<(?!/?(?:details|summary|br)\b)([a-zA-Z][a-zA-Z0-9]*)[^>]*>", src))):
+        out.append(f"raw HTML <{tag}> is printed as text; use Markdown instead")
+    return out
+
+
+def preview_pages(pdf: Path | None, docx: Path | None, out_dir: Path, max_pages: int = 6) -> list[Path]:
+    """Render the first pages of the exported files to PNG so they can be looked at before
+    sending. Uses pdftoppm (poppler); a .docx is first converted with LibreOffice when present."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    made = []
+    pdftoppm = shutil.which("pdftoppm")
+    if not pdftoppm:
+        return made
+    sources = []
+    if pdf and pdf.exists():
+        sources.append(("pdf", pdf))
+    if docx and docx.exists():
+        office = shutil.which("soffice") or shutil.which("libreoffice")
+        if office:
+            conv = Path(tempfile.mkdtemp(prefix="ezstudy-preview-"))
+            try:
+                subprocess.run([office, "--headless", "--convert-to", "pdf", "--outdir", str(conv), str(docx)],
+                               capture_output=True, timeout=120)
+            except (OSError, subprocess.TimeoutExpired):
+                pass
+            converted = conv / (docx.stem + ".pdf")
+            if converted.exists():
+                sources.append(("docx", converted))
+    for label, src in sources:
+        prefix = out_dir / f"{label}-page"
+        try:
+            subprocess.run([pdftoppm, "-r", "70", "-png", "-f", "1", "-l", str(max_pages), str(src), str(prefix)],
+                           capture_output=True, timeout=120)
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+        made += sorted(out_dir.glob(f"{label}-page*.png"))
+    return made
+
+
 def png_size(path: Path) -> tuple[int, int] | None:
     try:
         with open(path, "rb") as f:
@@ -249,9 +367,12 @@ PRINT_CSS = """
 html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 body { font: 10.5pt/1.55 %(font)s; color: #1f1e1c; margin: 0; }
 h1 { font-size: 20pt; line-height: 1.25; margin: 0 0 14pt; padding-bottom: 7pt; border-bottom: 2pt solid #0b6bcb; letter-spacing: -.2px; }
-h2 { font-size: 14pt; margin: 18pt 0 6pt; padding-left: 8pt; border-left: 4pt solid #0b6bcb; line-height: 14pt; break-after: avoid; }
+h2 { font-size: 14pt; margin: 18pt 0 6pt; padding-left: 8pt; border-left: 4pt solid #0b6bcb; line-height: 1.3; break-after: avoid; }
+h1, h2, h3, h4, h5, h6 { break-inside: avoid; page-break-inside: avoid; page-break-after: avoid; }
+p.label { break-after: avoid; page-break-after: avoid; margin-bottom: 3pt; }
 h3 { font-size: 11.5pt; margin: 14pt 0 4pt; break-after: avoid; }
 h4, h5, h6 { font-size: 10.5pt; margin: 10pt 0 2pt; color: #615d59; break-after: avoid; }
+p, li, td, th, blockquote { overflow-wrap: break-word; }
 p { margin: 0 0 7pt; } ul, ol { margin: 0 0 7pt; padding-left: 16pt; } li { margin: 1.5pt 0; }
 a { color: #0b6bcb; text-decoration: none; }
 code { font: 9pt %(mono)s; background: #f6f5f4; padding: 0 2.5pt; border-radius: 3pt; font-variant-ligatures: none; }
@@ -262,7 +383,7 @@ blockquote { margin: 0 0 8pt; padding: 2pt 0 2pt 10pt; border-left: 2pt solid #e
 blockquote p { margin: 0 0 3pt; }
 table { border-collapse: collapse; width: 100%%; margin: 2pt 0 10pt; font-size: 9.5pt; }
 th, td { border-bottom: .6pt solid #e5e2de; padding: 4pt 6pt; text-align: left; vertical-align: top; }
-th { background: #f6f5f4; color: #615d59; font-weight: 600; }
+th { background: #f6f5f4; color: #615d59; font-weight: 600; word-break: keep-all; }
 tr { break-inside: avoid; }
 hr { border: none; border-top: .6pt solid #e5e2de; margin: 12pt 0; }
 img { max-width: 100%%; display: block; margin: 4pt auto 10pt; break-inside: avoid; }
@@ -299,7 +420,7 @@ def to_html(blocks: list[tuple], title: str, course: str) -> str:
         if kind == "h":
             body.append(f"<h{b[1]}>{runs_html(b[2])}</h{b[1]}>")
         elif kind == "p":
-            body.append(f"<p>{runs_html(b[1])}</p>")
+            body.append(f'<p class="label">{runs_html(b[1])}</p>' if is_label(b[1]) else f"<p>{runs_html(b[1])}</p>")
         elif kind in ("ul", "ol"):
             tag, cur, html_items = kind, None, []
             for level, ordered, runs in b[1]:
@@ -421,10 +542,11 @@ def pdf_reportlab(blocks: list[tuple], title: str, course: str, out: Path) -> bo
     base = ParagraphStyle("base", fontName=font, fontSize=10.5, leading=16, textColor=hexc("text"),
                           spaceAfter=6, alignment=TA_LEFT, wordWrap="CJK")
     st = {
-        "h1": ParagraphStyle("h1", parent=base, fontSize=20, leading=26, spaceAfter=4),
-        "h2": ParagraphStyle("h2", parent=base, fontSize=14, leading=18, spaceBefore=10, spaceAfter=4),
-        "h3": ParagraphStyle("h3", parent=base, fontSize=11.5, leading=16, spaceBefore=8, spaceAfter=3),
-        "h4": ParagraphStyle("h4", parent=base, fontSize=10.5, leading=15, spaceBefore=6, textColor=hexc("muted")),
+        "h1": ParagraphStyle("h1", parent=base, keepWithNext=1, fontSize=20, leading=26, spaceAfter=4),
+        "h2": ParagraphStyle("h2", parent=base, keepWithNext=1, fontSize=14, leading=18, spaceBefore=10, spaceAfter=4),
+        "h3": ParagraphStyle("h3", parent=base, keepWithNext=1, fontSize=11.5, leading=16, spaceBefore=8, spaceAfter=3),
+        "h4": ParagraphStyle("h4", parent=base, keepWithNext=1, fontSize=10.5, leading=15, spaceBefore=6, textColor=hexc("muted")),
+        "label": ParagraphStyle("label", parent=base, keepWithNext=1, spaceAfter=3),
         "quote": ParagraphStyle("quote", parent=base, textColor=hexc("muted"), leftIndent=10),
         "cell": ParagraphStyle("cell", parent=base, fontSize=9.5, leading=13, spaceAfter=0),
         "code": ParagraphStyle("code", parent=base, fontName=mono, fontSize=8.5, leading=12, spaceAfter=0),
@@ -461,19 +583,42 @@ def pdf_reportlab(blocks: list[tuple], title: str, course: str, out: Path) -> bo
                                        ("LEFTPADDING", (0, 0), (0, 0), 0), ("RIGHTPADDING", (0, 0), (0, 0), 0),
                                        ("TOPPADDING", (0, 0), (-1, -1), 0), ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
                                        ("VALIGN", (0, 0), (-1, -1), "MIDDLE")]))
-                story += [Spacer(1, 8), t, Spacer(1, 4)]
+                after = Spacer(1, 4)
+                t.keepWithNext = after.keepWithNext = 1   # never leave a heading at the foot of a page
+                story += [Spacer(1, 8), t, after]
             else:
                 story.append(p)
         elif kind == "p":
-            story.append(Paragraph(rl(b[1]), base))
+            story.append(Paragraph(rl(b[1]), st["label"] if is_label(b[1]) else base))
         elif kind in ("ul", "ol"):
-            items = [ListItem(Paragraph(rl(runs), base), leftIndent=14 + 12 * level)
-                     for level, _, runs in b[1]]
-            story.append(ListFlowable(items, bulletType="1" if kind == "ol" else "bullet", start="1" if kind == "ol" else "•",
-                                      bulletFormat="%s." if kind == "ol" else None,
-                                      bulletFontName="Helvetica", bulletFontSize=9, leftIndent=14, bulletColor=hexc("muted")))
+            # Numbered by hand so each level counts on its own (a nested list must not
+            # continue the parent's numbering) and nested bullets get their own marker.
+            counters: dict[int, int] = {}
+            for level, ordered, runs in b[1]:
+                for deeper in [k for k in counters if k > level]:
+                    del counters[deeper]
+                is_ol = ordered if level else kind == "ol"
+                counters[level] = counters.get(level, 0) + 1
+                mark = f"{counters[level]}." if is_ol else ("•" if level == 0 else "–")
+                ps = ParagraphStyle(f"li{level}", parent=base, leftIndent=16 + 16 * level, bulletIndent=4 + 16 * level,
+                                    bulletFontName="Helvetica", bulletFontSize=9, bulletColor=hexc("muted"),
+                                    spaceAfter=3)
+                story.append(Paragraph(rl(runs), ps, bulletText=mark))
+            story.append(Spacer(1, 4))
         elif kind == "code":
-            pre = XPreformatted(html.escape(b[2].translate(RL_GLYPHS), quote=False), st["code"])
+            # Courier is 0.6 em wide: wrap long lines by hand (with the indent kept) so
+            # nothing runs off the page.
+            per_line = max(20, int((width - 16) / (0.6 * st["code"].fontSize)))
+            wrapped = []
+            for line in b[2].translate(RL_GLYPHS).split("\n"):
+                indent = len(line) - len(line.lstrip(" "))
+                while len(line) > per_line:
+                    cut = line.rfind(" ", indent + 1, per_line)
+                    cut = cut if cut > indent + 10 else per_line
+                    wrapped.append(line[:cut])
+                    line = " " * (indent + 4) + line[cut:].lstrip(" ")
+                wrapped.append(line)
+            pre = XPreformatted(html.escape("\n".join(wrapped), quote=False), st["code"])
             t = Table([[pre]], colWidths=[width])
             t.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), hexc("surface")), ("LEFTPADDING", (0, 0), (-1, -1), 8),
                                    ("TOPPADDING", (0, 0), (-1, -1), 6), ("BOTTOMPADDING", (0, 0), (-1, -1), 6)]))
@@ -486,7 +631,7 @@ def pdf_reportlab(blocks: list[tuple], title: str, course: str, out: Path) -> bo
         elif kind == "table":
             data = [[Paragraph(rl(c), st["cell"]) for c in b[1]]] + \
                    [[Paragraph(rl(c), st["cell"]) for c in r] for r in b[2]]
-            t = Table(data, colWidths=[width / len(b[1])] * len(b[1]), repeatRows=1)
+            t = Table(data, colWidths=[width * w for w in col_weights(b[1], b[2])], repeatRows=1)
             t.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), hexc("surface")),
                                    ("TEXTCOLOR", (0, 0), (-1, 0), hexc("muted")),
                                    ("LINEBELOW", (0, 0), (-1, -1), 0.6, hexc("line")),
@@ -610,24 +755,24 @@ class Docx:
             f'</wp:inline></w:drawing></w:r>', extra_ppr='<w:jc w:val="center"/>')
 
     def table(self, head: list, rows: list) -> None:
-        ncol = len(head)
         width = 9000
-        grid = "".join(f'<w:gridCol w:w="{width // ncol}"/>' for _ in range(ncol))
+        widths = [max(500, int(width * w)) for w in col_weights(head, rows)]
+        grid = "".join(f'<w:gridCol w:w="{w}"/>' for w in widths)
 
         def row(cells, header=False):
             tcs = []
-            for c in cells:
+            for c, cw in zip(cells, widths):
                 shade = f'<w:shd w:val="clear" w:color="auto" w:fill="{C["surface"]}"/>' if header else ""
                 inner = self.runs(c, C["muted"] if header else None)
                 if header:
                     inner = inner.replace("<w:r><w:rPr>", "<w:r><w:rPr><w:b/>").replace("<w:r><w:t", "<w:r><w:rPr><w:b/></w:rPr><w:t")
-                tcs.append(f'<w:tc><w:tcPr><w:tcW w:w="{width // ncol}" w:type="dxa"/>{shade}</w:tcPr>'
+                tcs.append(f'<w:tc><w:tcPr><w:tcW w:w="{cw}" w:type="dxa"/>{shade}</w:tcPr>'
                            f'<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr>{inner}</w:p></w:tc>')
             trpr = "<w:trPr><w:tblHeader/><w:cantSplit/></w:trPr>" if header else "<w:trPr><w:cantSplit/></w:trPr>"
             return f"<w:tr>{trpr}{''.join(tcs)}</w:tr>"
 
         self.body.append(
-            f'<w:tbl><w:tblPr><w:tblStyle w:val="EzTable"/><w:tblW w:w="5000" w:type="pct"/></w:tblPr>'
+            f'<w:tbl><w:tblPr><w:tblStyle w:val="EzTable"/><w:tblW w:w="{sum(widths)}" w:type="dxa"/><w:tblLayout w:type="fixed"/></w:tblPr>'
             f'<w:tblGrid>{grid}</w:tblGrid>{row(head, True)}{"".join(row(r) for r in rows)}</w:tbl>')
         self.para("", "Spacer")
 
@@ -638,7 +783,7 @@ class Docx:
                 level = min(b[1], 4)
                 self.para(self.runs(b[2]), "Title" if level == 1 else f"Heading{level - 1}")
             elif kind == "p":
-                self.para(self.runs(b[1]))
+                self.para(self.runs(b[1]), None, "<w:keepNext/>" if is_label(b[1]) else "")
             elif kind in ("ul", "ol"):
                 num_top = self.new_num("decimal" if kind == "ol" else "bullet")
                 for level, ordered, runs in b[1]:
@@ -794,9 +939,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--title", help="document title (default: the first # heading)")
     parser.add_argument("--course", help="footer text (default: the title)")
     parser.add_argument("--engine", choices=["auto", "chrome", "reportlab"], default="auto")
+    parser.add_argument("--preview", type=Path, metavar="DIR",
+                        help="render the first pages of the PDF / Word file to PNG here, to look at before sending")
+    parser.add_argument("--lint-only", action="store_true", help="only check the Markdown, write nothing")
     args = parser.parse_args(argv)
-    if not (args.pdf or args.docx or args.html):
-        parser.error("choose at least one of --pdf, --docx, --html")
+    if not (args.pdf or args.docx or args.html or args.lint_only):
+        parser.error("choose at least one of --pdf, --docx, --html (or --lint-only)")
 
     try:
         src = args.notes.read_text(encoding="utf-8")
@@ -804,6 +952,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ERROR: cannot read {args.notes}: {exc}")
         return 1
     blocks = parse_markdown(src, args.notes.resolve().parent)
+    problems = lint_markdown(src, blocks)
+    for prob in problems:
+        print(f"LAYOUT: {prob}")
+    if args.lint_only:
+        print("layout check: " + ("ok" if not problems else f"{len(problems)} problem(s); fix the notes, then export"))
+        return 1 if problems else 0
     first_h = next((plain(b[2]) for b in blocks if b[0] == "h"), args.notes.stem)
     title = args.title or first_h
     course = args.course or title
@@ -839,6 +993,12 @@ def main(argv: list[str] | None = None) -> int:
             doc.build(blocks)
             doc.save(args.docx, title, course)
             print(f"wrote {args.docx}")
+    if args.preview:
+        pngs = preview_pages(args.pdf if args.pdf and args.pdf.exists() else None, args.docx, args.preview)
+        if pngs:
+            print(f"preview: {len(pngs)} page image(s) in {args.preview}; look at them before sending")
+        else:
+            print("preview: not available (needs pdftoppm; Word previews also need LibreOffice)")
     return status
 
 

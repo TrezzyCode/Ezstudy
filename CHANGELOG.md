@@ -13,6 +13,15 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - Examples: `examples/dsa-cram` (English PDF, exam cram) and `examples/net-quickstart` (Chinese notes, quick start), each with input, conversation, outputs and screenshots; `examples/os-scheduling` now documented as the long-term example with a conversation and screenshots.
 - README rewritten in English with `README.zh-CN.md`; demo GIF, logo and 1280×640 social preview (`docs/brand/`, with design notes and the recording script).
 
+- PDF / Word export rules: `SKILL.md` step 7 and `references/export.md` now require `export_notes.py` for every PDF and Word file (no general document skills, pandoc or hand-written converters), define how export-ready Markdown is written, and require looking at page previews before sending.
+- `export_notes.py --lint-only` and automatic `LAYOUT:` warnings (too many table columns, long cells or code lines, several titles, raw HTML, chat lines left in the notes); `--preview DIR` renders the first pages of the PDF and Word file to PNG.
+
+### Fixed (export layout, found by a stress test)
+- Table columns were equal width, so short columns split words ("O(n^2)", "稳定") while long text was squeezed; widths now follow the content (PDF via reportlab and Word).
+- A `##` heading could be cut in half at the foot of a page (Chrome PDF); headings and labels such as "答案" now stay with the next block in all three engines.
+- reportlab PDF: long code lines ran off the page, and nested lists continued the parent's numbering.
+- Long words and URLs could overflow table cells and paragraphs.
+
 ### Fixed (found by the evals, see `evals/REPORT.md`)
 - English exam keywords matched inside other words ("exam" in "example").
 - Cram plans could keep a point but silently drop its prerequisite; missing prerequisites are now named in the row.

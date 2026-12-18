@@ -25,7 +25,7 @@
 | `visuals/compare.*` | 对比总表：FCFS / SJF / RR（`study_sheets.py compare`），每行带来源页 |
 | `visuals/cheatsheet-draft.json` → `visuals/cheatsheet.*` | 一页速记表：先从知识点树起草，再人工精简；打印为一页 A4 |
 | `visuals/process-states.mmd` / `.png` | 状态图示例：进程五状态（不在这份课件里，作为模板示范） |
-| `visuals/cram-notes.pdf` / `.docx` | 临考示例笔记导出的 PDF 与 Word（`export_notes.py`） |
+| `routes/cram-notes.md` → `visuals/cram-notes.pdf` / `.docx` | 临考笔记去掉对话句后导出的 PDF 与 Word（`export_notes.py`） |
 | `routes/cram.md`、`quick.md`、`long.md` | 三种路线的完整示例回复（模型在脚本输出之上写出的学习材料）；其中的计算都用脚本核对过 |
 
 
@@ -50,6 +50,6 @@ python skills/ezstudy/scripts/study_sheets.py compare examples/os-scheduling/vis
 python skills/ezstudy/scripts/study_sheets.py cheatsheet --tree $T --draft-out examples/os-scheduling/visuals/cheatsheet-draft.json
 python skills/ezstudy/scripts/study_sheets.py cheatsheet examples/os-scheduling/visuals/cheatsheet.json \
   --out examples/os-scheduling/visuals/cheatsheet.html --md examples/os-scheduling/visuals/cheatsheet.md
-python skills/ezstudy/scripts/export_notes.py examples/os-scheduling/routes/cram.md --course "操作系统 · CPU 调度（第 5 章）" \
+python skills/ezstudy/scripts/export_notes.py examples/os-scheduling/routes/cram-notes.md --course "操作系统 · CPU 调度（第 5 章）" \
   --pdf examples/os-scheduling/visuals/cram-notes.pdf --docx examples/os-scheduling/visuals/cram-notes.docx
 ```

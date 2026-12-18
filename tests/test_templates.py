@@ -307,5 +307,49 @@ flowchart LR
             self.assertTrue(pdf.read_bytes().startswith(b"%PDF"))
 
 
+class ExportLayoutTest(unittest.TestCase):
+    """Rules that keep exported pages readable (overlap, squashed columns, split headings)."""
+
+    def runs(self, *cells):
+        return [export_notes.parse_inline(c) for c in cells]
+
+    def test_short_columns_stay_narrow_and_words_fit(self):
+        head = self.runs("算法", "最好", "稳定", "备注")
+        rows = [self.runs("Quicksort (Lomuto partition, last element pivot)", "O(n log n)", "No",
+                          "已排序输入 + 最后一个元素做主元时退化 p.5")]
+        w = export_notes.col_weights(head, rows)
+        self.assertAlmostEqual(sum(w), 1.0)
+        self.assertLess(w[2], w[0])
+        # "O(n log n)" (10 chars + padding) fits whole in an 88-character line
+        self.assertGreaterEqual(w[1] * 88, 12)
+
+    def test_lint_flags_layout_problems(self):
+        md = "# T\n\n# Second title\n\n| a | b | c | d | e | f | g |\n|---|---|---|---|---|---|---|\n" \
+             "| 1 | 2 | 3 | 4 | 5 | 6 | 7 |\n\n```\n" + "x" * 100 + "\n```\n\n<div>raw</div>\n\n" \
+             "要不要导出成 PDF 或 Word？\n"
+        blocks = export_notes.parse_markdown(md, Path("."))
+        text = " | ".join(export_notes.lint_markdown(md, blocks))
+        for expected in ("7 columns", "100-character line", "2 top-level", "raw HTML <div>", "export question"):
+            self.assertIn(expected, text)
+
+    def test_clean_notes_pass_lint(self):
+        md = "# T\n\n## A\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n<details>\n<summary>Answers</summary>\n\n- x\n\n</details>\n"
+        self.assertEqual(export_notes.lint_markdown(md, export_notes.parse_markdown(md, Path("."))), [])
+
+    def test_headings_and_labels_keep_with_next(self):
+        html = export_notes.to_html(export_notes.parse_markdown("# T\n\n**答案**\n\n- a\n", Path(".")), "T", "c")
+        self.assertIn('<p class="label">', html)
+        self.assertIn("break-inside: avoid", html)
+        self.assertTrue(export_notes.is_label(export_notes.parse_inline("自测：")))
+        self.assertFalse(export_notes.is_label(export_notes.parse_inline("A normal sentence.")))
+
+    def test_docx_table_widths_follow_content(self):
+        doc = export_notes.Docx()
+        doc.table(self.runs("Point", "Yes?"), [self.runs("A long explanation of the point in words", "Yes")])
+        widths = [int(x) for x in re.findall(r'gridCol w:w="(\d+)"', doc.body[0])]
+        self.assertGreater(widths[0], widths[1])
+        self.assertIn('tblLayout w:type="fixed"', doc.body[0])
+
+
 if __name__ == "__main__":
     unittest.main()

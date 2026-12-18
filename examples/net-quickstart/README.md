@@ -23,6 +23,7 @@
 | `visuals/compare.*` | 对比总表 | `study_sheets.py compare` |
 | `demo_tcp.py` | 只在本机运行的最小例子，输出已贴进笔记 | 模型编写并实际运行 |
 | `quick.md` | 回复：快速上手笔记（含术语表、自测与答案） | 模型 |
+| `quick-notes.md` | 去掉对话句的 `quick.md`，也就是实际导出的内容 | 模型 |
 | `quick-notes.pdf` | 导出的 PDF | `export_notes.py` |
 
 ## 复现（在仓库根目录运行）
@@ -34,5 +35,5 @@ python $S/knowledge_map.py $E/knowledge-tree.json --extraction $E/extracted.json
 python $S/study_plan.py quick $E/knowledge-tree.json --targets n4,n7 --out $E/quick-plan.md
 python $S/study_sheets.py compare $E/visuals/compare.json --out $E/visuals/compare.html --md $E/visuals/compare.md
 python $E/demo_tcp.py
-python $S/export_notes.py $E/quick.md --course "计算机网络 · 传输层（第 3 章）" --pdf $E/quick-notes.pdf
+python $S/export_notes.py $E/quick-notes.md --course "计算机网络 · 传输层（第 3 章）" --pdf $E/quick-notes.pdf
 ```

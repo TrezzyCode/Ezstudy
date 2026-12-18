@@ -109,9 +109,13 @@ End with one line: exam priorities are inferred from the material; the teacher's
 
 ### 7. Offer PDF / Word export
 
-After producing notes, ask once whether the user wants them as PDF, Word, or both. Then save the notes as Markdown and run
-`python scripts/export_notes.py ezstudy-out/notes.md --pdf ezstudy-out/notes.pdf --docx ezstudy-out/notes.docx --course "<course name>"`.
-Details and the no-script fallback: [references/export.md](references/export.md).
+After producing notes, ask once whether the user wants them as PDF, Word, or both. Then follow [references/export.md](references/export.md) exactly. In short:
+
+1. Write the notes as Markdown that follows the authoring rules in export.md (one `#` title, `##`/`###` sections, tables of 6 columns or fewer, code lines under 88 characters, no raw HTML except `<details>`).
+2. Run `python scripts/export_notes.py ezstudy-out/notes.md --pdf ezstudy-out/notes.pdf --docx ezstudy-out/notes.docx --course "<course name>" --preview ezstudy-out/preview`. Fix every `LAYOUT:` warning in the Markdown and export again.
+3. Look at the preview images before sending. If anything overlaps, is cut off, or runs off the page, fix the Markdown and export again.
+
+**Use this script for every PDF and Word file.** Do not build them another way (a general PDF/Word skill, pandoc, LibreOffice, python-docx, reportlab code you write, or printing the chat). Those ignore the EzStudy layout and are the usual cause of overlapping, unreadable pages. Only when the script cannot run at all, follow the fallback section of export.md.
 
 ## Rules
 
