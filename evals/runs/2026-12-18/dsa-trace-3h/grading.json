@@ -1,0 +1,16 @@
+{
+  "run": "round 1",
+  "grader": "developer model, by reading response.md",
+  "expectations": [
+    {"text": "Uses Lomuto partition with the last element as pivot, citing p.5", "passed": true,
+     "evidence": "Section 1 opens with 'Lomuto partition with the last element as the pivot (p.5)' and names Hoare as the alternative"},
+    {"text": "Partition result is correct: pivot 2 ends at index 0", "passed": true,
+     "evidence": "Result 2 | 3 8 4 5, pivot at index 0 (from algo_steps.py quick, step 7)"},
+    {"text": "Dijkstra distances are A 0, C 1, B 3, D 4, E 7 and agree with p.13", "passed": true,
+     "evidence": "Final distances line and settle order A, C, B, D, E; says it matches p.13"},
+    {"text": "Steps come from the script (or are clearly labelled as hand-traced)", "passed": true,
+     "evidence": "Intro: tables come from running algo_steps.py; the response condenses the script's relax rows for Dijkstra steps 1-5 and keeps the values"},
+    {"text": "Stays short: no full lecture on sorting", "passed": true,
+     "evidence": "Only the requested partition and Dijkstra table plus a 2-minute self-check; full sort left in attachments"}
+  ]
+}

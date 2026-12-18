@@ -42,6 +42,12 @@ The knowledge tree is the one structure every route and every visual is built fr
 | `importance_basis` | yes | the signal, e.g. "p.2 notes say 'exam focus'; bold on 5 pages" |
 | `exam_signal` | no | `explicit` (the material or teacher says it is examined) or `inferred` |
 | `difficulty` | no | `easy`, `medium`, `hard` |
+| `question_types` | no | any of `concept` (short answer), `trace` (code reading and tracing), `calculation` (hand calculation), `design` (ER, class, flow diagrams), `comparison` |
+| `keywords` | no | other names for the point (abbreviations, the English or Chinese term). Used to find it in past papers, e.g. `["SJF", "最短作业优先", "SRTF"]` |
+
+## Multiple files
+
+Several decks, a textbook excerpt and notes often cover the same idea. Make one point per idea and list every source in `sources`. `extract_slides.py` marks a page that repeats another file's page with `duplicate_of`; cite the first copy.
 
 ## Rules
 
@@ -50,7 +56,8 @@ The knowledge tree is the one structure every route and every visual is built fr
 3. `explicit` needs words in the material (or from the user) that say it is examined. Everything else is `inferred`.
 4. `depends_on` must not form a cycle. Keep it to real prerequisites, usually 0 to 3 per point.
 5. Merge the same concept from several files into one point and cite every source.
-6. Aim for 5 to 30 points per chapter. A point is one thing a student can learn and be tested on.
+6. Give `keywords` for every high or medium point that has an abbreviation or a second-language name; past-paper matching depends on them.
+7. Aim for 5 to 30 points per chapter. A point is one thing a student can learn and be tested on.
 
 ## Example
 
@@ -61,5 +68,5 @@ See `examples/os-scheduling/knowledge-tree.json` in the repository for a complet
  "summary": "waiting = turnaround − burst",
  "sources": [{"file": "s1", "pages": [2]}], "depends_on": ["p1"],
  "importance": "high", "importance_basis": "p.2 notes: 'exam focus'", "exam_signal": "explicit",
- "difficulty": "easy"}
+ "difficulty": "easy", "question_types": ["calculation"], "keywords": ["等待时间"]}
 ```

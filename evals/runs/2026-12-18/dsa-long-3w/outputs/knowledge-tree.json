@@ -1,0 +1,35 @@
+{
+  "schema": "ezstudy.tree/1",
+  "course": "CS201 Data Structures · Sorting and Graphs (weeks 6–7)",
+  "language": "en",
+  "source_files": [{"id": "s1", "name": "dsa-sorting-graphs.pdf", "pages": 15}],
+  "chapters": [
+    {"id": "c1", "title": "Sorting", "topics": [
+      {"id": "t1", "title": "How sorts are compared", "points": [
+        {"id": "p1", "title": "Time, extra space, stability", "type": "definition", "summary": "Sorts are compared by running time, extra space and whether they are stable", "sources": [{"file": "s1", "pages": [2]}], "depends_on": [], "importance": "low", "importance_basis": "Mentioned once on p.2", "exam_signal": "inferred", "difficulty": "easy", "question_types": ["concept"], "keywords": ["stability", "in-place"]},
+        {"id": "p2", "title": "What a stable sort is", "type": "definition", "summary": "Equal keys keep their original relative order", "supplement": true, "depends_on": ["p1"], "importance": "medium", "importance_basis": "Not defined in the slides, but 'stable' is bold and appears in the comparison table on p.6", "exam_signal": "inferred", "difficulty": "easy", "question_types": ["concept"], "keywords": ["stable"]}
+      ]},
+      {"id": "t2", "title": "Sorting algorithms", "points": [
+        {"id": "p3", "title": "Insertion sort", "type": "algorithm", "summary": "Grow a sorted prefix; O(n) best, O(n^2) worst; stable, in-place", "sources": [{"file": "s1", "pages": [3]}], "depends_on": ["p1"], "importance": "high", "importance_basis": "p.3: 'Midterm: you must trace insertion sort by hand'", "exam_signal": "explicit", "difficulty": "easy", "question_types": ["trace"], "keywords": ["insertion sort"]},
+        {"id": "p4", "title": "Merge sort", "type": "algorithm", "summary": "Divide and conquer; T(n) = 2T(n/2) + O(n) = O(n log n); stable; O(n) extra space", "sources": [{"file": "s1", "pages": [4]}], "depends_on": ["p1"], "importance": "medium", "importance_basis": "In the comparison table (p.6) and summary (p.15); no exam note of its own", "exam_signal": "inferred", "difficulty": "medium", "question_types": ["calculation", "concept"], "keywords": ["merge sort"]},
+        {"id": "p5", "title": "Quicksort (Lomuto partition)", "type": "algorithm", "summary": "Last element is the pivot; average O(n log n), worst O(n^2); in-place, not stable", "sources": [{"file": "s1", "pages": [5]}], "depends_on": ["p1"], "importance": "high", "importance_basis": "p.5: 'Exam: trace one partition step'; p.15 summary repeats it", "exam_signal": "explicit", "difficulty": "medium", "question_types": ["trace"], "keywords": ["quicksort", "Lomuto", "partition"]},
+        {"id": "p6", "title": "Sorting comparison table", "type": "comparison", "summary": "Best/average/worst time, stability and space for insertion, merge, quick", "sources": [{"file": "s1", "pages": [6]}], "depends_on": ["p2", "p3", "p4", "p5"], "importance": "high", "importance_basis": "p.6: 'This comparison table is examined every year'", "exam_signal": "explicit", "difficulty": "medium", "question_types": ["comparison"], "keywords": ["complexity table"]},
+        {"id": "p7", "title": "Ω(n log n) lower bound", "type": "rule", "summary": "Any comparison sort needs Ω(n log n) comparisons; decision tree with n! leaves", "sources": [{"file": "s1", "pages": [7]}], "depends_on": ["p6"], "importance": "medium", "importance_basis": "A whole slide on it, not repeated in the summary", "exam_signal": "inferred", "difficulty": "hard", "question_types": ["concept"], "keywords": ["lower bound", "decision tree"]}
+      ]}
+    ]},
+    {"id": "c2", "title": "Graphs", "topics": [
+      {"id": "t3", "title": "Representing graphs", "points": [
+        {"id": "p8", "title": "Adjacency matrix vs list", "type": "comparison", "summary": "Matrix O(V^2) space, O(1) lookup; list O(V+E), good for sparse graphs", "sources": [{"file": "s1", "pages": [8]}], "depends_on": [], "importance": "medium", "importance_basis": "Needed for the O(V+E) bounds on p.9–10", "exam_signal": "inferred", "difficulty": "easy", "question_types": ["comparison"], "keywords": ["adjacency matrix", "adjacency list"]}
+      ]},
+      {"id": "t4", "title": "Traversal", "points": [
+        {"id": "p9", "title": "BFS", "type": "algorithm", "summary": "Queue; visits by distance; shortest paths in unweighted graphs; O(V+E)", "sources": [{"file": "s1", "pages": [9]}], "depends_on": ["p8"], "importance": "high", "importance_basis": "p.15 summary: 'Give BFS and DFS orders'; bold on 2 pages", "exam_signal": "inferred", "difficulty": "easy", "question_types": ["trace"], "keywords": ["BFS", "breadth-first"]},
+        {"id": "p10", "title": "DFS", "type": "algorithm", "summary": "Recursion or stack; discovery/finish times; O(V+E)", "sources": [{"file": "s1", "pages": [10]}], "depends_on": ["p8"], "importance": "high", "importance_basis": "p.10: 'In exams, visit neighbours in alphabetical order'; p.15 summary", "exam_signal": "explicit", "difficulty": "medium", "question_types": ["trace"], "keywords": ["DFS", "depth-first"]},
+        {"id": "p11", "title": "Topological sort", "type": "algorithm", "summary": "DAGs only; decreasing DFS finish time, or Kahn's algorithm", "sources": [{"file": "s1", "pages": [11]}], "depends_on": ["p10"], "importance": "medium", "importance_basis": "One slide, not in the summary", "exam_signal": "inferred", "difficulty": "medium", "question_types": ["trace"], "keywords": ["topological sort", "Kahn"]}
+      ]},
+      {"id": "t5", "title": "Shortest paths", "points": [
+        {"id": "p12", "title": "Dijkstra's algorithm", "type": "algorithm", "summary": "Non-negative weights; settle the closest unsettled vertex, relax its edges; O((V+E) log V) with a heap", "sources": [{"file": "s1", "pages": [12, 13]}], "depends_on": ["p9"], "importance": "high", "importance_basis": "p.12: 'Final exam: run Dijkstra by hand and show the distance table'; worked example p.13", "exam_signal": "explicit", "difficulty": "hard", "question_types": ["calculation", "trace"], "keywords": ["Dijkstra", "shortest path", "relax"]},
+        {"id": "p13", "title": "Common mistakes", "type": "rule", "summary": "Negative weights break Dijkstra; BFS uses a queue; quicksort is not stable", "sources": [{"file": "s1", "pages": [14]}], "depends_on": ["p5", "p9", "p12"], "importance": "medium", "importance_basis": "A slide of common mistakes", "exam_signal": "inferred", "difficulty": "easy", "question_types": ["concept"], "keywords": ["common mistakes"]}
+      ]}
+    ]}
+  ]
+}

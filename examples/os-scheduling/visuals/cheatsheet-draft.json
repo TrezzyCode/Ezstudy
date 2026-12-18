@@ -1,0 +1,77 @@
+{
+  "title": "操作系统 · CPU 调度（第 5 章）",
+  "subtitle": "",
+  "lang": "zh",
+  "sections": [
+    {
+      "heading": "调度准则",
+      "items": [
+        {
+          "term": "周转时间",
+          "text": "周转时间 = 完成时间 − 到达时间",
+          "level": "high",
+          "source": "p.2"
+        },
+        {
+          "term": "等待时间",
+          "text": "等待时间 = 周转时间 − 运行时间",
+          "level": "high",
+          "source": "p.2"
+        }
+      ]
+    },
+    {
+      "heading": "调度算法",
+      "items": [
+        {
+          "term": "FCFS 先来先服务",
+          "text": "按到达顺序、非抢占；会产生护航效应",
+          "level": "high",
+          "source": "p.3"
+        },
+        {
+          "term": "SJF 最短作业优先",
+          "text": "平均等待时间最优，前提是同时到达；抢占版为 SRTF",
+          "level": "high",
+          "source": "p.4"
+        },
+        {
+          "term": "RR 时间片轮转",
+          "text": "q 太大退化为 FCFS，q 太小切换开销大",
+          "level": "high",
+          "source": "p.6"
+        },
+        {
+          "term": "优先级调度与老化",
+          "text": "会产生饥饿，用老化解决",
+          "level": "medium",
+          "source": "p.7"
+        }
+      ]
+    },
+    {
+      "heading": "手算与比较",
+      "items": [
+        {
+          "term": "平均等待时间手算（FCFS vs SJF）",
+          "text": "P1=24, P2=3, P3=3：FCFS 为 17，SJF 为 3",
+          "level": "high",
+          "source": "p.5"
+        },
+        {
+          "term": "调度算法对比",
+          "text": "FCFS、SJF、RR、优先级的优缺点",
+          "level": "high",
+          "source": "p.9"
+        },
+        {
+          "term": "甘特图画法",
+          "text": "用时间轴标出每个进程的运行区间，再读出等待时间",
+          "level": "high",
+          "supplement": true
+        }
+      ]
+    }
+  ],
+  "draft": true
+}

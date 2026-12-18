@@ -1,0 +1,29 @@
+{
+  "title": "操作系统 · CPU 调度 速记表",
+  "subtitle": "考前 30 分钟看这一页",
+  "lang": "zh",
+  "sections": [
+    {"heading": "公式（必背）", "items": [
+      {"term": "周转时间", "text": "完成时间 − 到达时间", "source": "p.2", "level": "high"},
+      {"term": "等待时间", "text": "周转时间 − 运行时间", "source": "p.2", "level": "high"},
+      {"term": "响应时间", "text": "从提交到第一次响应", "source": "p.2", "level": "medium"}
+    ]},
+    {"heading": "四种算法一句话", "items": [
+      {"term": "FCFS", "text": "按到达顺序，非抢占；短进程排在长进程后面 = 护航效应", "source": "p.3", "level": "high"},
+      {"term": "SJF", "text": "选下一个 CPU 区间最短的；同时到达时平均等待时间最优；抢占版叫 SRTF", "source": "p.4", "level": "high"},
+      {"term": "RR", "text": "每次跑一个时间片 q 后回队尾；q 太大退化为 FCFS，q 太小切换开销大", "source": "p.6", "level": "high"},
+      {"term": "优先级", "text": "本课约定数字越小越优先；会饥饿，用老化解决", "source": "p.7", "level": "medium"}
+    ]},
+    {"heading": "手算步骤", "items": [
+      {"text": "① 按算法排出运行顺序 → ② 画甘特图标出每段起止时间 → ③ 每个进程：等待 = 周转 − 运行 → ④ 求平均", "supplement": true, "level": "high"},
+      {"term": "例题", "text": "P1=24, P2=3, P3=3 同时到达", "source": "p.5", "level": "high",
+       "code": "FCFS: P1 0-24 | P2 24-27 | P3 27-30\n      等待 (0+24+27)/3 = 17\nSJF:  P2 0-3 | P3 3-6 | P1 6-30\n      等待 (6+0+3)/3 = 3"},
+      {"term": "同一题用 RR（q=4）", "text": "P1 0-4 | P2 4-7 | P3 7-10 | P1 10-30，等待 (6+4+7)/3 ≈ 5.67", "supplement": true, "level": "medium"}
+    ]},
+    {"heading": "易错点", "items": [
+      {"text": "SJF「最优」只在所有进程同时到达时成立", "source": "p.4 备注", "level": "high"},
+      {"text": "RR 的等待时间要把每次回队尾后的排队都加上", "supplement": true, "level": "medium"},
+      {"text": "比较题要答出各自的缺点：护航效应 / 无法预知区间 / 切换开销 / 饥饿", "source": "p.9", "level": "high"}
+    ]}
+  ]
+}

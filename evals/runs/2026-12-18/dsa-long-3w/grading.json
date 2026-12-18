@@ -1,0 +1,41 @@
+{
+  "run": "round 2 (after F2 fix)",
+  "grader": "developer model, by reading response.md",
+  "expectations": [
+    {
+      "text": "Recommends the long-term route",
+      "passed": true,
+      "evidence": "Diagnosis recommends the long-term route with the reason"
+    },
+    {
+      "text": "Replies in English",
+      "passed": true,
+      "evidence": "Whole reply in English"
+    },
+    {
+      "text": "Builds a knowledge map whose learn-first arrows make sense (graph representations before BFS/DFS; BFS before Dijkstra)",
+      "passed": true,
+      "evidence": "knowledge-map.mmd: adjacency → BFS/DFS, BFS → Dijkstra, DFS → topological sort, sorts → comparison table"
+    },
+    {
+      "text": "Weekly plan has spaced reviews and a final review before the exam; per-day time respects 1.5 h",
+      "passed": true,
+      "evidence": "Plan: reviews spaced and capped, final review 01-08; days split 45 + 45 min = 1.5 h"
+    },
+    {
+      "text": "Marks explicit exam signals only where the slides say a topic is examined (p.3, 5, 6, 10, 12) and labels the rest, including the 'common mistakes' slide p.14, as inferred",
+      "passed": true,
+      "evidence": "Reading note lists p.3, 5, 6, 10, 12 as stated; tree marks p.14 and the rest inferred"
+    },
+    {
+      "text": "Only the first week is expanded in detail",
+      "passed": true,
+      "evidence": "Only week 1 expanded; 'Tell me when week 2 starts'"
+    },
+    {
+      "text": "Uses the course's convention (Lomuto partition, alphabetical neighbours) where it matters",
+      "passed": true,
+      "evidence": "Day 4 and the self-test use Lomuto (p.5); neighbour order belongs to week 2, not expanded yet"
+    }
+  ]
+}

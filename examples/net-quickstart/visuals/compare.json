@@ -1,0 +1,20 @@
+{
+  "title": "流量控制 vs 拥塞控制",
+  "subtitle": "计算机网络 · 传输层（第 3 章）",
+  "lang": "zh",
+  "items": ["流量控制", "拥塞控制"],
+  "rows": [
+    {"aspect": "保护谁", "key": true, "values": ["接收方：别把接收方淹没", "网络：别把网络淹没"], "source": "p.2"},
+    {"aspect": "谁来定窗口", "key": true, "values": ["接收方通过 rwnd 告诉发送方", "发送方自己维护 cwnd"], "source": "p.2"},
+    {"aspect": "窗口变化", "values": ["随接收缓冲区剩余空间变化", "慢启动翻倍 → 超过 ssthresh 后每 RTT 加 1 MSS；超时或 3 个重复 ACK 时减小"], "source": "p.2"},
+    {"aspect": "最终能发多少", "values": ["发送窗口 = min(rwnd, cwnd)", "发送窗口 = min(rwnd, cwnd)"], "source": "p.2"}
+  ],
+  "tell_apart": [
+    "问「为了谁」：为了接收方是流量控制，为了网络是拥塞控制。",
+    "问「窗口是谁的」：rwnd 是接收方报的，cwnd 是发送方自己估的。"
+  ],
+  "pitfalls": [
+    "两者经常被混为一谈（p.2 易错）。",
+    "超时和 3 个重复 ACK 的处理不同：超时 cwnd 回到 1，重复 ACK 只减半（p.2）。"
+  ]
+}

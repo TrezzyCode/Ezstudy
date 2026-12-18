@@ -1,0 +1,12 @@
+{
+  "name": "trezzycode-ezstudy",
+  "description": "EzStudy: CS study visualizer skill",
+  "owner": { "name": "TrezzyCode", "url": "https://github.com/TrezzyCode" },
+  "plugins": [
+    {
+      "name": "ezstudy",
+      "source": "./",
+      "description": "Turn CS lecture slides or a learning goal into visual study materials with page citations."
+    }
+  ]
+}

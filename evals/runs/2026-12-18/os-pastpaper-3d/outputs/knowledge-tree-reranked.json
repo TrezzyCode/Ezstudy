@@ -1,0 +1,320 @@
+{
+  "schema": "ezstudy.tree/1",
+  "course": "操作系统 · CPU 调度（第 5 章）",
+  "language": "zh",
+  "source_files": [
+    {
+      "id": "s1",
+      "name": "os-scheduling.pptx",
+      "pages": 9
+    }
+  ],
+  "chapters": [
+    {
+      "id": "c1",
+      "title": "CPU 调度",
+      "topics": [
+        {
+          "id": "t1",
+          "title": "调度准则",
+          "points": [
+            {
+              "id": "p1",
+              "title": "周转时间",
+              "type": "rule",
+              "summary": "周转时间 = 完成时间 − 到达时间",
+              "sources": [
+                {
+                  "file": "s1",
+                  "pages": [
+                    2
+                  ]
+                }
+              ],
+              "depends_on": [],
+              "importance": "high",
+              "importance_basis": "p.2 备注写明「考试重点」，并且加粗",
+              "exam_signal": "explicit",
+              "difficulty": "easy",
+              "question_types": [
+                "calculation"
+              ],
+              "keywords": [
+                "周转时间"
+              ]
+            },
+            {
+              "id": "p2",
+              "title": "等待时间",
+              "type": "rule",
+              "summary": "等待时间 = 周转时间 − 运行时间",
+              "sources": [
+                {
+                  "file": "s1",
+                  "pages": [
+                    2
+                  ]
+                }
+              ],
+              "depends_on": [
+                "p1"
+              ],
+              "importance": "high",
+              "importance_basis": "p.2 备注写明「考试重点」；加粗词在 5 页出现; 往年题 os-past-paper.md p.2",
+              "exam_signal": "explicit",
+              "difficulty": "easy",
+              "question_types": [
+                "calculation"
+              ],
+              "keywords": [
+                "等待时间"
+              ],
+              "past_paper_hits": [
+                "os-past-paper.md p.2"
+              ]
+            },
+            {
+              "id": "p3",
+              "title": "响应时间与吞吐量",
+              "type": "definition",
+              "summary": "响应时间：从提交到第一次响应",
+              "sources": [
+                {
+                  "file": "s1",
+                  "pages": [
+                    2
+                  ]
+                }
+              ],
+              "depends_on": [],
+              "importance": "low",
+              "importance_basis": "只出现一次，没有强调",
+              "exam_signal": "inferred",
+              "difficulty": "easy",
+              "question_types": [
+                "concept"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "t2",
+          "title": "调度算法",
+          "points": [
+            {
+              "id": "p4",
+              "title": "FCFS 先来先服务",
+              "type": "algorithm",
+              "summary": "按到达顺序、非抢占；会产生护航效应",
+              "sources": [
+                {
+                  "file": "s1",
+                  "pages": [
+                    3
+                  ]
+                }
+              ],
+              "depends_on": [],
+              "importance": "high",
+              "importance_basis": "有例题（p.5），护航效应加粗; 往年题 os-past-paper.md p.2",
+              "exam_signal": "explicit",
+              "difficulty": "easy",
+              "question_types": [
+                "concept",
+                "calculation"
+              ],
+              "keywords": [
+                "FCFS",
+                "先来先服务"
+              ],
+              "past_paper_hits": [
+                "os-past-paper.md p.2"
+              ]
+            },
+            {
+              "id": "p5",
+              "title": "SJF 最短作业优先",
+              "type": "algorithm",
+              "summary": "平均等待时间最优，前提是同时到达；抢占版为 SRTF",
+              "sources": [
+                {
+                  "file": "s1",
+                  "pages": [
+                    4
+                  ]
+                }
+              ],
+              "depends_on": [
+                "p2"
+              ],
+              "importance": "high",
+              "importance_basis": "p.4 备注「注意」，p.5 例题，p.9 小结再次出现; 往年题 os-past-paper.md p.2",
+              "exam_signal": "explicit",
+              "difficulty": "medium",
+              "question_types": [
+                "concept",
+                "calculation"
+              ],
+              "keywords": [
+                "SJF",
+                "最短作业优先",
+                "SRTF"
+              ],
+              "past_paper_hits": [
+                "os-past-paper.md p.2"
+              ]
+            },
+            {
+              "id": "p6",
+              "title": "RR 时间片轮转",
+              "type": "algorithm",
+              "summary": "q 太大退化为 FCFS，q 太小切换开销大",
+              "sources": [
+                {
+                  "file": "s1",
+                  "pages": [
+                    6
+                  ]
+                }
+              ],
+              "depends_on": [
+                "p4"
+              ],
+              "importance": "high",
+              "importance_basis": "小结 p.9 提到「适合分时系统」; 往年题 os-past-paper.md p.1",
+              "exam_signal": "explicit",
+              "difficulty": "medium",
+              "question_types": [
+                "concept",
+                "calculation"
+              ],
+              "keywords": [
+                "RR",
+                "时间片轮转",
+                "Round Robin"
+              ],
+              "past_paper_hits": [
+                "os-past-paper.md p.1"
+              ]
+            },
+            {
+              "id": "p7",
+              "title": "优先级调度与老化",
+              "type": "algorithm",
+              "summary": "会产生饥饿，用老化解决",
+              "sources": [
+                {
+                  "file": "s1",
+                  "pages": [
+                    7
+                  ]
+                }
+              ],
+              "depends_on": [],
+              "importance": "medium",
+              "importance_basis": "饥饿、老化加粗，小结再次出现",
+              "exam_signal": "inferred",
+              "difficulty": "easy",
+              "question_types": [
+                "concept"
+              ],
+              "keywords": [
+                "优先级调度",
+                "饥饿",
+                "老化"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "t3",
+          "title": "手算与比较",
+          "points": [
+            {
+              "id": "p8",
+              "title": "平均等待时间手算（FCFS vs SJF）",
+              "type": "example",
+              "summary": "P1=24, P2=3, P3=3：FCFS 为 17，SJF 为 3",
+              "sources": [
+                {
+                  "file": "s1",
+                  "pages": [
+                    5
+                  ]
+                }
+              ],
+              "depends_on": [
+                "p2",
+                "p4",
+                "p5"
+              ],
+              "importance": "high",
+              "importance_basis": "p.5 备注「这类手算题每年都考」; 往年题 os-past-paper.md p.2",
+              "exam_signal": "explicit",
+              "difficulty": "medium",
+              "question_types": [
+                "calculation"
+              ],
+              "keywords": [
+                "平均等待时间"
+              ],
+              "past_paper_hits": [
+                "os-past-paper.md p.2"
+              ]
+            },
+            {
+              "id": "p9",
+              "title": "调度算法对比",
+              "type": "comparison",
+              "summary": "FCFS、SJF、RR、优先级的优缺点",
+              "sources": [
+                {
+                  "file": "s1",
+                  "pages": [
+                    9
+                  ]
+                }
+              ],
+              "depends_on": [
+                "p4",
+                "p5",
+                "p6",
+                "p7"
+              ],
+              "importance": "high",
+              "importance_basis": "p.9 备注「期末会考调度算法的比较」",
+              "exam_signal": "explicit",
+              "difficulty": "medium",
+              "question_types": [
+                "comparison"
+              ]
+            },
+            {
+              "id": "p10",
+              "title": "甘特图画法",
+              "type": "algorithm",
+              "summary": "用时间轴标出每个进程的运行区间，再读出等待时间",
+              "supplement": true,
+              "depends_on": [
+                "p8"
+              ],
+              "importance": "high",
+              "importance_basis": "材料未出现；手算题通常需要画甘特图; 往年题 os-past-paper.md p.2",
+              "exam_signal": "inferred",
+              "difficulty": "easy",
+              "question_types": [
+                "calculation"
+              ],
+              "keywords": [
+                "甘特图"
+              ],
+              "past_paper_hits": [
+                "os-past-paper.md p.2"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

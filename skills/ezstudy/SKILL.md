@@ -4,7 +4,7 @@ description: Turns IT/CS lecture slides (PDF, PPTX), notes, or a one-line learni
 license: MIT
 compatibility: Works without code execution. Python 3 scripts are optional accelerators (standard library; pdfplumber or pypdf improve PDF reading).
 metadata:
-  version: "0.1.0-dev"
+  version: "0.1.0"
   repository: "https://github.com/TrezzyCode/Ezstudy"
 ---
 
@@ -34,11 +34,11 @@ Inputs: slide files, textbook excerpts, pasted notes, a one-line goal, or a mix.
 
 - **Code execution available**: run
   `python scripts/extract_slides.py FILE [FILE ...] --out-dir ezstudy-out`
-  then read `ezstudy-out/extracted.md`. It keeps page numbers, speaker notes, bold text, exam keywords and flags unread pages.
+  then read `ezstudy-out/extracted.md`. It keeps page numbers, speaker notes and bold text, gives each page a priority hint, and saves unread pages as images in `ezstudy-out/unread-pages/` for you to look at.
 - **No code execution, or the script fails**: read the attachment directly. Chat can read PDFs (charts too up to 100 pages) but not PPTX: ask the user to export to PDF or paste the slide text. Never stop with an error; always offer the next way in. Details: [references/no-script-fallback.md](references/no-script-fallback.md).
 - **Only a goal, no material**: continue. Every point you produce is then a supplement (step 3) and must be marked so.
 
-Tell the user which pages could not be read (scanned pages, text inside images) before going on.
+Tell the user which pages could not be read (scanned pages, text inside images) before going on. If the user has past papers or the exam scope, ask for them: they sharpen priorities more than anything else.
 
 ### 2. Diagnose in one message
 
@@ -49,7 +49,7 @@ Ask only what the user has not already said, all in one message, each with optio
 3. Time per day they can spend
 4. Goal: real mastery, or pass with the best score
 
-If the user says "just do it" or does not answer, assume: exam in 2 weeks, attended lectures, 2 h/day, score; and say so.
+Do not stop to wait for answers. Work that does not depend on them (reading, the knowledge tree, priorities) goes ahead in the same reply; for the rest, assume the defaults (exam in 2 weeks, attended lectures, 2 h/day, score), say which ones you assumed, and redo the plan if the user corrects them.
 
 ### 3. Build the knowledge tree
 
@@ -59,28 +59,42 @@ Split into chapter → topic → point. Follow [references/knowledge-tree.md](re
 - Importance is high / medium / low with a stated basis. Keep "the material says so" (`explicit`) apart from "I infer it may be tested" (`inferred`). Signals: [references/exam-prioritization.md](references/exam-prioritization.md).
 - Never invent page numbers, definitions, formulas or exam topics.
 
-Save it as `ezstudy-out/knowledge-tree.json` when you can write files.
+Save it as `ezstudy-out/knowledge-tree.json` when you can write files. For the exam priority list (and re-ranking with past papers) run
+`python scripts/priority_list.py ezstudy-out/knowledge-tree.json --extraction ezstudy-out/extracted.json --out ezstudy-out/priority-list.md`.
 
 ### 4. Recommend a route
 
 | Time left | Goal | Route |
 |---|---|---|
-| ≤ 3 days | any | Exam cram |
-| a few days, or "need to use it soon" | use it | Quick start |
-| ≥ 2 weeks | mastery | Long-term |
+| ≤ 3 days | any | Exam cram (the best-polished route) |
+| 4–13 days | score | Exam cram spread over the days |
+| days, or "need to use it soon" | use it | Quick start |
+| ≥ 2 weeks (or 4–13 days and mastery) | mastery | Long-term |
 
-State the recommendation and why in one or two sentences, and let the user switch. Switching reuses the same knowledge tree; do not re-read the material. Route steps and outputs: [references/modes.md](references/modes.md).
+State the recommendation and why in one or two sentences, and let the user switch. Switching reuses the same knowledge tree; do not re-read the material. Then plan it:
+`python scripts/study_plan.py cram|quick|long ezstudy-out/knowledge-tree.json ...` (arguments in [references/modes.md](references/modes.md)).
+Route steps, outputs and output length: [references/modes.md](references/modes.md). Why the methods work: [references/pedagogy.md](references/pedagogy.md).
 
 ### 5. Generate the materials
 
-Always start with the knowledge map:
+Start with an overview. Usually that is the knowledge map; for the quick-start route the path flowchart from `study_plan.py quick` is the overview, and the map is optional when the tree has fewer than 8 points:
 
 - **With code execution**:
   `python scripts/knowledge_map.py ezstudy-out/knowledge-tree.json --extraction ezstudy-out/extracted.json --out-dir ezstudy-out`
   It checks the tree (unknown ids, cycles, pages that do not exist or were unread) and writes `knowledge-map.mmd` and a self-contained `knowledge-map.html`. Fix every ERROR and run again. Show the Mermaid in chat and give the HTML file.
 - **Without code execution**: write the Mermaid yourself, following [references/visual-templates.md](references/visual-templates.md).
 
-Then the route's other outputs from [references/modes.md](references/modes.md). One diagram explains one thing; keep output length in line with the time the user has.
+Then the route's other outputs from [references/modes.md](references/modes.md), using the template that fits each point:
+
+| Point is about | Template | Script |
+|---|---|---|
+| a process, life cycle, protocol | flow / state / sequence diagram | Mermaid, written directly |
+| how an algorithm moves data | step-by-step page | `scripts/algo_steps.py` |
+| what code does line by line, recursion | trace table with call stack | `scripts/code_trace.py` |
+| things students confuse | comparison table | `scripts/study_sheets.py compare` |
+| the last look before the exam | one-page A4 cheat sheet | `scripts/study_sheets.py cheatsheet` |
+
+Commands, input formats and conventions: [references/visual-templates.md](references/visual-templates.md). Which template suits which topic in DSA, OS, networks, databases, architecture and OOP/SE: [references/cs-topics/](references/cs-topics/README.md). Algorithm steps and code traces must come from the scripts (they run the real algorithm or code) or be hand-traced and checked twice. One diagram explains one thing; keep output length in line with the time the user has.
 
 ### 6. Self-check
 
@@ -95,10 +109,20 @@ End with one line: exam priorities are inferred from the material; the teacher's
 
 ### 7. Offer PDF / Word export
 
-After producing notes, ask once whether the user wants them as PDF, Word, or both. Export details: [references/export.md](references/export.md).
+After producing notes, ask once whether the user wants them as PDF, Word, or both. Then follow [references/export.md](references/export.md) exactly. In short:
+
+1. Write the notes as Markdown that follows the authoring rules in export.md: one `#` title, then per `##` section one `### Point · p.N` per knowledge point with bullet points under it (these print as cards on a paper-notebook page), `### Example …` / `### Self-test` / `### Answers` for boxes, tables of 6 columns or fewer, code lines under 88 characters, no raw HTML except `<details>`.
+2. Run `python scripts/export_notes.py ezstudy-out/notes.md --pdf ezstudy-out/notes.pdf --docx ezstudy-out/notes.docx --course "<course name>" --preview ezstudy-out/preview`. Fix every `LAYOUT:` warning in the Markdown and export again.
+3. Look at the preview images before sending. If anything overlaps, is cut off, or runs off the page, fix the Markdown and export again.
+
+**Use this script for every PDF and Word file.** Do not build them another way (a general PDF/Word skill, pandoc, LibreOffice, python-docx, reportlab code you write, or printing the chat). Those ignore the EzStudy layout and are the usual cause of overlapping, unreadable pages. Only when the script cannot run at all, follow the fallback section of export.md.
 
 ## Rules
 
-- **Academic integrity**: help the student understand, review and self-test. Do not write graded homework, lab reports or answers to a quiz or exam in progress. If the user pastes what looks like a live quiz, switch to guided hints and say why.
-- **Privacy**: material is processed only in the current environment. Scripts never use the network.
-- **Honesty**: when unsure, say so. Never present an inference as fact.
+Details and examples: [references/quality-and-integrity.md](references/quality-and-integrity.md).
+
+- **Cite and mark**: every point has its source page; anything not in the material is marked "补充·待核实 / Supplement · verify". Never invent definitions, formulas, page numbers or exam topics; when unsure, say so.
+- **Verify technical content**: run code that can run; algorithm steps and code traces come from the scripts or are hand-traced twice and labelled.
+- **Fit the time left**: the cram route is short and only covers high-priority points; never pour the whole course into it.
+- **Academic integrity**: help the student understand, review and self-test. Do not write graded homework, lab reports, project code to submit, or answers to a quiz or exam in progress. If a request looks live or graded (quiz-platform text, a timer, "due", "graded"), say why in one sentence and switch to guided hints with a similar worked example. Exam priorities are inferences; the teacher's instructions take precedence.
+- **Privacy**: material is processed only in the current environment. Scripts never use the network. Do not send the material to other services.

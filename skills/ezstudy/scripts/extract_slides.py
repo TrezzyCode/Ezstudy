@@ -40,6 +40,23 @@ EXAM_KEYWORDS = [
     "must know", "will be tested", "warning", "pitfall", "common mistake",
 ]
 
+
+
+def has_keyword(keyword: str, lowered: str) -> bool:
+    """Chinese keywords match anywhere; English ones as whole words, so "exam" finds
+    "exams" and "examined" but not "example", and "final" not "finally"."""
+    k = keyword.lower()
+    if not k.isascii():
+        return k in lowered
+    pattern = r"(?<![a-z])" + re.escape(k) + r"(?:s|es|ed|ined|ination|inations)?(?![a-z])"
+    return re.search(pattern, lowered) is not None
+
+
+# A full worked example on a page is a priority signal.
+EXAMPLE_WORDS = ["例题", "例子", "示例", "练习", "习题", "example", "exercise", "worked", "e.g.", "practice"]
+# Titles of summary or review slides: what reappears there is what the teacher stresses.
+SUMMARY_WORDS = ["小结", "总结", "回顾", "复习", "要点", "summary", "recap", "review", "key takeaways"]
+
 NS = {
     "a": "http://schemas.openxmlformats.org/drawingml/2006/main",
     "p": "http://schemas.openxmlformats.org/presentationml/2006/main",
@@ -228,10 +245,20 @@ def _pdf_bold_phrases(page) -> list[str]:
 
 def extract_text_file(path: Path) -> list[dict]:
     text = path.read_text(encoding="utf-8", errors="replace")
-    # A form feed or a line "<!-- page N -->" starts a new page.
-    chunks = re.split(r"\f|^<!--\s*page\s*\d+\s*-->\s*$", text, flags=re.M | re.I)
-    chunks = [c for c in chunks if c.strip()] or [text]
-    return [_page_from_text(i, c, [], 0) for i, c in enumerate(chunks, start=1)]
+    # A line "--- p.N ---" or "<!-- page N -->" starts page N; a form feed starts the next page.
+    marker = re.compile(r"^(?:<!--\s*page\s*(\d+)\s*-->|-{3,}\s*p\.?\s*(\d+)\s*-{3,})\s*$", re.M | re.I)
+    pages, number, start = [], 1, 0
+    pieces: list[tuple[int, str]] = []
+    for m in marker.finditer(text):
+        pieces.append((number, text[start:m.start()]))
+        number = int(m.group(1) or m.group(2))
+        start = m.end()
+    pieces.append((number, text[start:]))
+    for declared, chunk in pieces:
+        for offset, part in enumerate(chunk.split("\f")):
+            if part.strip():
+                pages.append(_page_from_text(declared + offset, part, [], 0))
+    return pages or [_page_from_text(1, text, [], 0)]
 
 
 # ---------------------------------------------------------------- pages
@@ -246,7 +273,7 @@ def _page_from_text(number: int, text: str, bold: list[str], pictures: int) -> d
 def _page(number, title, body, notes, bold, pictures, error: str | None = None) -> dict:
     full = "\n".join(x for x in (title, body, notes) if x)
     lowered = full.lower()
-    keywords = sorted({k for k in EXAM_KEYWORDS if k.lower() in lowered})
+    keywords = sorted({k for k in EXAM_KEYWORDS if has_keyword(k, lowered)})
     chars = len(re.sub(r"\s", "", title + body))
     unread_reason = error
     if unread_reason is None and chars < MIN_PAGE_CHARS:
@@ -270,7 +297,7 @@ def _normalise(text: str) -> str:
     return re.sub(r"\W+", "", text.lower())
 
 
-def extract(paths: list[Path]) -> dict:
+def extract(paths: list[Path], path_map: dict[str, Path] | None = None) -> dict:
     files, errors = [], []
     for index, path in enumerate(paths, start=1):
         file_id = f"s{index}"
@@ -297,6 +324,8 @@ def extract(paths: list[Path]) -> dict:
                            "error": f"{type(exc).__name__}: {exc}. Ask the user to export it "
                                     "to PDF or paste the text."})
             continue
+        if path_map is not None:
+            path_map[file_id] = path
         files.append({"id": file_id, "name": path.name, "kind": suffix[1:], "backend": backend,
                       "page_count": len(pages), "pages": pages})
 
@@ -315,13 +344,133 @@ def extract(paths: list[Path]) -> dict:
     counter: Counter[str] = Counter()
     for f in files:
         for page in f["pages"]:
-            for term in set(page["bold"]):
+            for term in sorted(set(page["bold"])):
                 if 2 <= len(term) <= 40:
                     counter[term] += 1
-    repeated = [{"term": t, "pages": n} for t, n in counter.most_common(30) if n >= 2]
+    # Sort by count, then term, so ties come out in the same order on every run.
+    ranked = sorted(counter.items(), key=lambda kv: (-kv[1], kv[0]))[:30]
+    repeated = [{"term": t, "pages": n} for t, n in ranked if n >= 2]
 
-    return {"schema": "ezstudy.extraction/1", "files": files, "errors": errors,
+    frequent = {t["term"] for t in repeated if t["pages"] >= 3}
+    for f in files:
+        for page in f["pages"]:
+            page["signals"] = page_signals(page, frequent)
+
+    return {"schema": "ezstudy.extraction/2", "files": files, "errors": errors,
             "repeated_terms": repeated}
+
+
+def page_signals(page: dict, frequent_terms: set[str]) -> dict:
+    """Score how strongly a page looks examinable, and say why.
+
+    This is a hint for the model, not a verdict: the knowledge tree decides
+    importance per point and states its basis.
+    """
+    text = "\n".join((page["title"], page["text"], page["notes"])).lower()
+    title = page["title"].lower()
+    reasons, score = [], 0
+    if page["exam_keywords"]:
+        score += 3
+        reasons.append("exam words: " + ", ".join(page["exam_keywords"]))
+    examples = [w for w in EXAMPLE_WORDS if w in text]
+    if examples:
+        score += 2
+        reasons.append("worked example or exercise")
+    if any(w in title for w in SUMMARY_WORDS):
+        score += 1
+        reasons.append("summary or review slide")
+    hot = sorted(t for t in page["bold"] if t in frequent_terms)
+    if hot:
+        score += 1
+        reasons.append("terms repeated on 3+ pages: " + ", ".join(hot))
+    elif page["bold"]:
+        score += 1
+        reasons.append("bold text")
+    hint = "high" if score >= 3 else "medium" if score >= 1 else "low"
+    return {"score": score, "hint": hint, "reasons": reasons}
+
+
+def _to_pdf(path: Path, workdir: Path) -> Path | None:
+    """Return a PDF of the file: itself, or a LibreOffice conversion of a PPTX."""
+    if path.suffix.lower() == ".pdf":
+        return path
+    soffice = shutil.which("soffice") or shutil.which("libreoffice")
+    if not soffice:
+        return None
+    try:
+        subprocess.run([soffice, "--headless", "--convert-to", "pdf", "--outdir", str(workdir), str(path)],
+                       capture_output=True, check=True, timeout=180)
+    except (subprocess.SubprocessError, OSError):
+        return None
+    out = workdir / (path.stem + ".pdf")
+    return out if out.exists() else None
+
+
+def _render_page(pdf: Path, number: int, target: Path) -> bool:
+    """Render one PDF page to PNG with pdftoppm, or pypdfium2 as a fallback."""
+    # 110 dpi keeps slide text legible for visual reading at a modest file size.
+    dpi = 110
+    if shutil.which("pdftoppm"):
+        stem = target.with_suffix("")
+        run = subprocess.run(["pdftoppm", "-f", str(number), "-l", str(number), "-r", str(dpi),
+                              "-png", "-singlefile", str(pdf), str(stem)], capture_output=True)
+        return run.returncode == 0 and target.exists()
+    try:
+        import pypdfium2  # type: ignore
+    except ImportError:
+        return False
+    doc = pypdfium2.PdfDocument(str(pdf))
+    doc[number - 1].render(scale=dpi / 72).to_pil().save(target)
+    return target.exists()
+
+
+def _ocr(image: Path) -> str:
+    try:
+        import pytesseract  # type: ignore
+        from PIL import Image  # type: ignore
+    except ImportError:
+        return ""
+    if not shutil.which("tesseract"):
+        return ""
+    try:
+        return pytesseract.image_to_string(Image.open(image), lang="chi_sim+eng")
+    except Exception:
+        try:
+            return pytesseract.image_to_string(Image.open(image))
+        except Exception:
+            return ""
+
+
+def render_unread(data: dict, paths: dict[str, Path], out_dir: Path) -> list[str]:
+    """Save unread pages as images so the model can read them visually; OCR them when possible.
+
+    Returns notes for the report. Pages stay listed as unread unless OCR found text.
+    """
+    notes = []
+    image_dir = out_dir / "unread-pages"
+    for f in data["files"]:
+        unread = [p for p in f["pages"] if p["unread"]]
+        if not unread:
+            continue
+        image_dir.mkdir(parents=True, exist_ok=True)
+        pdf = _to_pdf(paths[f["id"]], image_dir)
+        if pdf is None:
+            notes.append(f"[{f['id']}] cannot render unread pages (needs LibreOffice for PPTX); "
+                         "ask the user what those slides show")
+            continue
+        for page in unread:
+            target = image_dir / f"{f['id']}-p{page['page']}.png"
+            if not _render_page(pdf, page["page"], target):
+                notes.append(f"[{f['id']}] p.{page['page']}: could not render (needs pdftoppm or pypdfium2)")
+                continue
+            page["image"] = str(target.relative_to(out_dir))
+            text = _ocr(target).strip()
+            if len(re.sub(r"\s", "", text)) >= MIN_PAGE_CHARS:
+                page.update(_page_from_text(page["page"], text, [], page["pictures"]))
+                page.update({"image": str(target.relative_to(out_dir)), "ocr": True})
+        if pdf != paths[f["id"]]:
+            pdf.unlink(missing_ok=True)
+    return notes
 
 
 def to_markdown(data: dict) -> str:
@@ -333,10 +482,15 @@ def to_markdown(data: dict) -> str:
             out.append(f"### {f['id']} p.{page['page']}: {page['title'] or '(no title)'}")
             if page["unread"]:
                 out.append(f"> UNREAD: {page['unread_reason']}")
+            if page.get("image"):
+                out.append(f"> Page image for visual reading: {page['image']}")
+            if page.get("ocr"):
+                out.append("> Text below was read by OCR: check it against the page image")
             if page.get("duplicate_of"):
                 out.append(f"> Duplicate of {page['duplicate_of']}")
-            if page["exam_keywords"]:
-                out.append(f"> Exam keywords: {', '.join(page['exam_keywords'])}")
+            sig = page.get("signals")
+            if sig and sig["reasons"]:
+                out.append(f"> Priority hint: {sig['hint']} ({'; '.join(sig['reasons'])})")
             if page["bold"]:
                 out.append(f"> Bold: {'; '.join(page['bold'])}")
             if page["text"]:
@@ -369,14 +523,20 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("files", nargs="+", type=Path)
     parser.add_argument("--out-dir", type=Path, default=Path("ezstudy-out"))
+    parser.add_argument("--no-render", action="store_true",
+                        help="do not save unread pages as images")
     args = parser.parse_args(argv)
 
-    data = extract(args.files)
+    path_map: dict[str, Path] = {}
+    data = extract(args.files, path_map)
     args.out_dir.mkdir(parents=True, exist_ok=True)
+    notes = [] if args.no_render else render_unread(data, path_map, args.out_dir)
     (args.out_dir / "extracted.json").write_text(
         json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
     (args.out_dir / "extracted.md").write_text(to_markdown(data), encoding="utf-8")
     print(report(data))
+    for note in notes:
+        print(note)
     print(f"wrote {args.out_dir / 'extracted.json'} and {args.out_dir / 'extracted.md'}")
     # Exit 0 when at least one file was read, so the workflow can go on with it.
     return 0 if data["files"] else 2

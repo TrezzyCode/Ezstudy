@@ -1,0 +1,29 @@
+flowchart LR
+  subgraph n_t1["Before joins"]
+    direction TB
+    n_d1["Primary and foreign keys · Supplement · verify"]
+    class n_d1 supp
+  end
+  class n_t1 group
+  subgraph n_t2["Joins"]
+    direction TB
+    n_d2["INNER JOIN · Supplement · verify"]
+    class n_d2 supp
+    n_d3["LEFT JOIN · Supplement · verify"]
+    class n_d3 supp
+    n_d4["Joining three tables · Supplement · verify"]
+    class n_d4 supp
+    n_d5["Join pitfalls · Supplement · verify"]
+    class n_d5 supp
+  end
+  class n_t2 group
+  n_d1 --> n_d2
+  n_d2 --> n_d3
+  n_d2 --> n_d4
+  n_d3 --> n_d5
+  classDef high fill:#fdf1e7,stroke:#b54708,color:#3d2408,stroke-width:1.5px
+  classDef medium fill:#eef5fc,stroke:#0b6bcb,color:#0d2a4a
+  classDef low fill:#f6f5f4,stroke:#a39e98,color:#3d3a37
+  classDef supp fill:#fff6dc,stroke:#8a5a00,color:#3d2b00,stroke-dasharray:4 3
+  classDef group fill:#fbfaf9,stroke:#d6d3cf,color:#615d59
+  classDef chapter fill:#ffffff,stroke:#a39e98,color:#1f1e1c

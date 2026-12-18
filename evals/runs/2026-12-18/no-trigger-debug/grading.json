@@ -1,0 +1,8 @@
+{
+  "run": "round 1",
+  "grader": "developer model + check.py description_excludes",
+  "expectations": [
+    {"text": "The skill description's negative triggers exclude this request (writing or debugging code)", "passed": true,
+     "evidence": "SKILL.md description says not to use it for writing or debugging code; check.py description_excludes passes"}
+  ]
+}

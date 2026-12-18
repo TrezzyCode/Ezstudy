@@ -1,0 +1,44 @@
+flowchart LR
+  subgraph n_t1["连接管理"]
+    direction TB
+    n_n1["三次握手 · p.1"]
+    class n_n1 high
+    n_n2["为什么要三次握手 · p.1"]
+    class n_n2 medium
+    n_n3["四次挥手 · p.1"]
+    class n_n3 high
+    n_n4["TIME_WAIT 与 2MSL · p.1"]
+    class n_n4 medium
+  end
+  class n_t1 group
+  subgraph n_t2["流量控制与拥塞控制"]
+    direction TB
+    n_n5["流量控制（rwnd） · p.2"]
+    class n_n5 high
+    n_n6["拥塞控制（cwnd） · p.2"]
+    class n_n6 high
+    n_n7["发送窗口 = min(rwnd, cwnd) · p.2"]
+    class n_n7 medium
+    n_n8["慢启动与拥塞避免 · p.2"]
+    class n_n8 high
+    n_n9["超时与 3 个重复 ACK · p.2"]
+    class n_n9 high
+    n_n10["流量控制 vs 拥塞控制 · p.2"]
+    class n_n10 high
+  end
+  class n_t2 group
+  n_n1 --> n_n2
+  n_n1 --> n_n3
+  n_n3 --> n_n4
+  n_n5 --> n_n7
+  n_n6 --> n_n7
+  n_n6 --> n_n8
+  n_n8 --> n_n9
+  n_n5 --> n_n10
+  n_n6 --> n_n10
+  classDef high fill:#fdf1e7,stroke:#b54708,color:#3d2408,stroke-width:1.5px
+  classDef medium fill:#eef5fc,stroke:#0b6bcb,color:#0d2a4a
+  classDef low fill:#f6f5f4,stroke:#a39e98,color:#3d3a37
+  classDef supp fill:#fff6dc,stroke:#8a5a00,color:#3d2b00,stroke-dasharray:4 3
+  classDef group fill:#fbfaf9,stroke:#d6d3cf,color:#615d59
+  classDef chapter fill:#ffffff,stroke:#a39e98,color:#1f1e1c

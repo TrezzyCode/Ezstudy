@@ -1,0 +1,61 @@
+{
+  "schema": "ezstudy.extraction/2",
+  "files": [
+    {
+      "id": "s1",
+      "name": "net-tcp-notes.md",
+      "kind": "md",
+      "backend": "stdlib",
+      "page_count": 2,
+      "pages": [
+        {
+          "page": 1,
+          "title": "# 计算机网络 · 传输层笔记（第 3 章）",
+          "text": "本笔记为 EzStudy 项目自编，用于测试。\n## TCP 连接管理\n- 三次握手：客户端发 SYN（seq=x）；服务器回 SYN+ACK（seq=y, ack=x+1）；客户端回 ACK（ack=y+1）\n- 为什么要三次：防止已经失效的连接请求突然又传到服务器，导致错误建立连接\n- 四次挥手：双方各自发送 FIN 并收到对方的 ACK\n- 主动关闭方最后进入 TIME_WAIT，等待 2MSL 再关闭\n- 老师说：握手和挥手的过程图期中一定会考，要能画出来并标出状态",
+          "notes": "",
+          "bold": [],
+          "exam_keywords": [
+            "会考",
+            "期中"
+          ],
+          "pictures": 0,
+          "chars": 231,
+          "unread": false,
+          "unread_reason": null,
+          "signals": {
+            "score": 3,
+            "hint": "high",
+            "reasons": [
+              "exam words: 会考, 期中"
+            ]
+          }
+        },
+        {
+          "page": 2,
+          "title": "## 流量控制与拥塞控制",
+          "text": "- 流量控制：接收方用接收窗口 rwnd 告诉发送方自己还能收多少，防止发送方把接收方淹没\n- 拥塞控制：发送方用拥塞窗口 cwnd 限制发送速率，防止把网络淹没\n- 发送窗口 = min(rwnd, cwnd)\n- 慢启动：cwnd 从 1 个 MSS 开始，每经过一个 RTT 翻倍，直到达到阈值 ssthresh\n- 拥塞避免：超过 ssthresh 后，每个 RTT 只加 1 个 MSS\n- 超时：ssthresh = cwnd / 2，cwnd 重置为 1，重新慢启动\n- 收到 3 个重复 ACK（Reno）：ssthresh = cwnd / 2，cwnd 减半后进入拥塞避免（快速恢复）\n- 易错：流量控制和拥塞控制经常被混为一谈；期末常考画 cwnd 随 RTT 变化的图",
+          "notes": "",
+          "bold": [],
+          "exam_keywords": [
+            "常考",
+            "易错",
+            "期末"
+          ],
+          "pictures": 0,
+          "chars": 302,
+          "unread": false,
+          "unread_reason": null,
+          "signals": {
+            "score": 3,
+            "hint": "high",
+            "reasons": [
+              "exam words: 常考, 易错, 期末"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "repeated_terms": []
+}

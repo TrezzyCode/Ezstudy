@@ -38,10 +38,53 @@ SLIDES = [
 
 BOLD_TERMS = {"周转时间", "等待时间", "护航效应", "饥饿", "老化", "SJF"}
 
+# A longer English deck, shipped as PDF only (speaker notes do not survive PDF export,
+# so exam hints are on the slides themselves).
+DSA_SLIDES = [
+    ("CS201 Data Structures · Weeks 6–7: Sorting and Graphs", ["Lecture notes written for the EzStudy project",
+     "Goal: choose and trace sorting and graph algorithms"], None),
+    ("Why sorting matters", ["Many problems get easier on sorted data: binary search, duplicates, merging",
+     "We compare algorithms by time, extra space and stability"], None),
+    ("Insertion sort", ["Grow a sorted prefix; insert the next element by shifting larger ones right",
+     "Best case O(n) on sorted input, worst case O(n^2)", "Stable and in-place",
+     "Midterm: you must trace insertion sort by hand"], None),
+    ("Merge sort", ["Divide and conquer: sort both halves, then merge", "T(n) = 2T(n/2) + O(n) = O(n log n) in every case",
+     "Stable; needs O(n) extra space for merging"], None),
+    ("Quicksort", ["Partition around a pivot, then sort both sides", "This course uses Lomuto partition: the last element is the pivot",
+     "Average O(n log n); worst O(n^2), e.g. already sorted input with a last-element pivot",
+     "In-place but not stable", "Exam: trace one partition step"], None),
+    ("Comparing sorting algorithms", ["Insertion: O(n) best, O(n^2) average and worst, stable",
+     "Merge: O(n log n) always, stable, O(n) extra space", "Quick: O(n log n) average, O(n^2) worst, not stable",
+     "This comparison table is examined every year"], None),
+    ("Lower bound for comparison sorts", ["Any comparison sort needs Ω(n log n) comparisons in the worst case",
+     "Proof idea: a decision tree with n! leaves has height at least log2(n!)"], None),
+    ("Graph representations", ["Adjacency matrix: O(V^2) space, O(1) edge lookup",
+     "Adjacency list: O(V + E) space, good for sparse graphs"], None),
+    ("Breadth-first search (BFS)", ["Uses a queue; visits vertices in order of distance from the source",
+     "Finds shortest paths in unweighted graphs", "Running time O(V + E) with adjacency lists"], None),
+    ("Depth-first search (DFS)", ["Uses recursion (or a stack); goes deep before backtracking",
+     "Records discovery and finish times", "Running time O(V + E)",
+     "In exams, visit neighbours in alphabetical order unless told otherwise"], None),
+    ("Topological sort", ["Only for directed acyclic graphs (DAGs)", "Order vertices by decreasing DFS finish time",
+     "Alternative: Kahn's algorithm repeatedly removes vertices with in-degree 0"], None),
+    ("Dijkstra's algorithm", ["Single-source shortest paths with non-negative edge weights",
+     "Repeatedly settle the unsettled vertex with the smallest distance, then relax its edges",
+     "O((V + E) log V) with a binary heap", "Final exam: run Dijkstra by hand and show the distance table"], None),
+    ("Worked example: Dijkstra", ["Edges: A-B 4, A-C 1, C-B 2, B-D 1, C-D 5, D-E 3 (undirected)", "Source A",
+     "Settle order: A(0), C(1), B(3), D(4), E(7)"], None),
+    ("Common mistakes", ["Forgetting that Dijkstra fails with negative weights",
+     "Using a stack instead of a queue for BFS", "Calling quicksort stable"], None),
+    ("Summary", ["Know the complexity table for the three sorts", "Trace insertion sort and one quicksort partition",
+     "Give BFS and DFS orders", "Run Dijkstra and fill the distance table"], None),
+]
+DSA_BOLD = {"Lomuto", "stable", "BFS", "DFS", "Dijkstra", "O(n log n)", "non-negative"}
 
-def build_pptx(path: Path) -> None:
+
+def build_pptx(path: Path, slides=None, bold_terms=None) -> None:
+    slides = SLIDES if slides is None else slides
+    bold_terms = BOLD_TERMS if bold_terms is None else bold_terms
     prs = Presentation()
-    for title, bullets, notes in SLIDES:
+    for title, bullets, notes in slides:
         if not title:
             slide = prs.slides.add_slide(prs.slide_layouts[6])  # blank
             # A drawn shape with no text stands in for a picture of a diagram.
@@ -56,7 +99,7 @@ def build_pptx(path: Path) -> None:
             # Put the bold terms in their own runs, as a teacher's bolding would be.
             rest = line
             while rest:
-                hit = min(((rest.find(t), t) for t in BOLD_TERMS if t in rest), default=None)
+                hit = min(((rest.find(t), t) for t in bold_terms if t in rest), default=None)
                 if hit is None:
                     para.add_run().text = rest
                     break
@@ -74,17 +117,31 @@ def build_pptx(path: Path) -> None:
     prs.save(path)
 
 
+def to_pdf(pptx_path: Path) -> bool:
+    soffice = shutil.which("soffice") or shutil.which("libreoffice")
+    if not soffice:
+        print("LibreOffice not found: skipped the PDF copy")
+        return False
+    subprocess.run([soffice, "--headless", "--convert-to", "pdf", "--outdir", str(pptx_path.parent),
+                    str(pptx_path)], check=True, capture_output=True, timeout=180)
+    print(f"wrote {pptx_path.with_suffix('.pdf')}")
+    return True
+
+
+def build_dsa() -> None:
+    """dsa-sorting-graphs.pdf: the PPTX is only an intermediate step."""
+    tmp = HERE / "dsa-sorting-graphs.pptx"
+    build_pptx(tmp, DSA_SLIDES, DSA_BOLD)
+    if to_pdf(tmp):
+        tmp.unlink()
+
+
 def main() -> None:
     pptx_path = HERE / "os-scheduling.pptx"
     build_pptx(pptx_path)
     print(f"wrote {pptx_path}")
-    soffice = shutil.which("soffice") or shutil.which("libreoffice")
-    if soffice:
-        subprocess.run([soffice, "--headless", "--convert-to", "pdf", "--outdir", str(HERE),
-                        str(pptx_path)], check=True, capture_output=True, timeout=180)
-        print(f"wrote {HERE / 'os-scheduling.pdf'}")
-    else:
-        print("LibreOffice not found: skipped the PDF copy")
+    to_pdf(pptx_path)
+    build_dsa()
 
 
 if __name__ == "__main__":

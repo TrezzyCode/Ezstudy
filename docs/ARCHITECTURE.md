@@ -15,20 +15,33 @@ Ezstudy/                         # GitHub 仓库
 │  ├─ references/                # 按需读取的细节
 │  │  ├─ knowledge-tree.md       # 知识点树 JSON 格式与规则
 │  │  ├─ exam-prioritization.md  # 考点优先级信号
-│  │  ├─ modes.md                # 三条路线（阶段 4 细化）
-│  │  ├─ visual-templates.md     # 可视化模板（阶段 5 扩充）
+│  │  ├─ modes.md                # 三条路线：选择、切换、每步做法与产出
+│  │  ├─ pedagogy.md             # 学习方法的证据与出处（检索练习、间隔、交错）
+│  │  ├─ visual-templates.md     # 6 种可视化模板：何时用、命令、输入格式、约定
+│  │  ├─ cs-topics/              # 6 个学科：常考内容、题型、推荐模板
+│  │  ├─ quality-and-integrity.md # 质量规则、输出长度、学术诚信、识别进行中的测验、隐私
 │  │  ├─ no-script-fallback.md   # 不能运行脚本时的流程
 │  │  └─ export.md               # PDF / Word 导出
 │  ├─ scripts/
-│  │  ├─ extract_slides.py       # PDF/PPTX/TXT/MD → 逐页 JSON + Markdown
-│  │  └─ knowledge_map.py        # 校验知识点树 → Mermaid + 单文件 HTML
+│  │  ├─ extract_slides.py       # PDF/PPTX/TXT/MD → 逐页 JSON + Markdown；读不到的页存成图片
+│  │  ├─ knowledge_map.py        # 校验知识点树 → Mermaid + 单文件 HTML
+│  │  ├─ priority_list.py        # 知识点树 → 考点优先级清单；可用往年题重新排序
+│  │  ├─ study_plan.py           # 知识点树 → 临考时间块 / 快速上手路径 / 长期计划
+│  │  ├─ algo_steps.py           # 实际运行算法 → 逐步动画页（排序、查找、BFS/DFS、Dijkstra、LCS、背包）
+│  │  ├─ code_trace.py           # 实际运行 Python（独立进程、限时）→ 逐行跟踪表 + 调用栈
+│  │  ├─ study_sheets.py         # 对比总表、一页 A4 速记表
+│  │  ├─ export_notes.py         # Markdown 笔记 → PDF（Chrome 或 reportlab）/ Word（标准库）
+│  │  └─ _common.py              # 模板填充、JSON 安全嵌入
 │  └─ assets/templates/
-│     └─ knowledge-map.html      # HTML 模板（内联 CSS/JS，无外部请求）
-├─ docs/                         # ARCHITECTURE、DESIGN、PROGRESS
-├─ examples/                     # 完整示例（输入 → 输出）
+│     ├─ base.css                # 共用设计变量与组件，脚本内联进每个页面
+│     └─ knowledge-map / algo-steps / code-trace / compare / cheatsheet .html
+├─ docs/                         # ARCHITECTURE、DESIGN、PROGRESS、INTEGRITY
+│  ├─ brand/                     # logo、社交分享图、演示 GIF 的源文件与录制脚本
+│  └─ images/                    # README 用的演示 GIF
+├─ examples/                     # 完整示例：dsa-cram（临考）、os-scheduling（长期）、net-quickstart（快速上手）、templates
 ├─ tests/                        # 单元测试与自编测试课件
-├─ evals/                        # 评测集（阶段 6）
-└─ README.md  LICENSE
+├─ evals/                        # 评测集：evals.json、check.py、每轮运行记录、REPORT.md
+└─ README.md  README.zh-CN.md  LICENSE  SECURITY.md  CHANGELOG.md
 ```
 
 **与原计划的差异**：原计划把 SKILL.md 放在仓库根目录。改为 `skills/ezstudy/`，原因是 Skill 被上传或安装时会带上整个文件夹，examples、tests、docs 放进去只会增加体积和误读风险；`npx skills add TrezzyCode/Ezstudy` 会自动在 `skills/` 下找到它。`templates/` 按 [Agent Skills 规范](https://agentskills.io/specification) 改放在 `assets/templates/`。
@@ -62,6 +75,11 @@ flowchart TB
 | 超过 30 个知识点自动拆成总览图 + 每章一张 | 保持单张图可读 |
 | HTML 单文件、内联 CSS/JS、数据用 `textContent` 渲染 | 离线可用、无隐私外泄、防止材料里的文字被当成 HTML 执行 |
 | 重要度区分 `explicit`（材料明确）与 `inferred`（推断） | 满足「不把推断说成确定」的约束 |
+| 脚本给每页打「考点信号」分，但只作提示；最终重要度由模型按知识点判断并写明依据 | 一页可能有一个重点和几个次要点，按页打分不能直接当结论 |
+| 读不到的页渲染成 PNG 让模型看图，装了 Tesseract 时顺便 OCR | 多模态模型本身就是最好的 OCR；不能看图时明确列出页码，不猜 |
+| 往年题按知识点标题与 `keywords` 匹配，命中即升为高并记为 `explicit`，列出每一处变化 | 用户补充的信息优先；变化必须可追溯。按词匹配会漏掉不点名的题，SKILL 要求模型再人工核对 |
+| 评测分两层：`check.py` 做机械检查（页码存在、长度、关键词、Mermaid 能渲染、答案没泄露），其余期望人工逐条评分并写依据 | 能用脚本判断的不靠人眼；判断不了的（路线是否合理、语气）留证据，方便复核 |
+| 学术诚信写进 SKILL.md 规则，而不是只放在 README | 模型只读 SKILL.md；识别进行中测验的信号（倒计时、第 N 题、提交按钮）列成清单，避免凭感觉 |
 | SKILL.md 用英文，触发词中英双语，输出跟随用户语言 | 英文指令对各模型最稳定，也方便进入英文合集 |
 
 ## 环境兼容

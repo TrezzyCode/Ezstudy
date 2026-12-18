@@ -1,0 +1,15 @@
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#eef5fc', 'primaryBorderColor': '#0b6bcb', 'primaryTextColor': '#1f1e1c', 'lineColor': '#615d59', 'actorBkg': '#f6f5f4', 'actorBorder': '#a39e98', 'noteBkgColor': '#fff6dc', 'noteBorderColor': '#8a5a00', 'signalColor': '#1f1e1c', 'signalTextColor': '#1f1e1c'}}}%%
+sequenceDiagram
+  participant C as 客户端
+  participant S as 服务器
+  Note over C,S: 三次握手 · p.1
+  C->>S: SYN seq=x
+  S->>C: SYN+ACK seq=y, ack=x+1
+  C->>S: ACK ack=y+1
+  Note over C,S: 传数据 · 窗口 = min(rwnd, cwnd) · p.2
+  Note over C,S: 四次挥手 · p.1（客户端主动关闭）
+  C->>S: FIN
+  S->>C: ACK
+  S->>C: FIN
+  C->>S: ACK
+  Note over C: TIME_WAIT：等 2MSL 再关闭 · p.1

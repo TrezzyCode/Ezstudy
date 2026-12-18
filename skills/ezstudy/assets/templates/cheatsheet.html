@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EzStudy · Cheat sheet</title>
+<style>
+/*EZSTUDY_BASE_CSS*/
+@page { size: A4; margin: 12mm; }
+.sheet { width: 210mm; min-height: 297mm; margin: 0 auto; background: var(--bg); padding: 12mm; box-shadow: 0 1px 4px rgba(0,0,0,.12);
+  font-size: 9.5pt; line-height: 1.45; position: relative; }
+.sheet header { border-bottom: 2pt solid var(--accent); padding-bottom: 4pt; margin-bottom: 8pt; display: flex; align-items: baseline; gap: 10pt; }
+.sheet h1 { font-size: 15pt; margin: 0; letter-spacing: -.2px; }
+.sheet .subt { color: var(--muted); font-size: 9pt; }
+.cols { column-count: 2; column-gap: 8mm; }
+.sec { break-inside: avoid-column; margin: 0 0 7pt; }
+.sec h2 { font-size: 10.5pt; margin: 0 0 3pt; padding-left: 6pt; border-left: 3pt solid var(--accent); }
+.item { margin: 0 0 3pt; break-inside: avoid; }
+.item .term { font-weight: 650; }
+.item.high .term::before { content: "★ "; color: var(--high); }
+.item .cite { font-size: 7.5pt; color: var(--faint); margin-left: 4pt; }
+.item .cite.supp { color: var(--warn); }
+.item pre { font-size: 8pt; padding: 4pt 6pt; margin-top: 2pt; white-space: pre-wrap; }
+.sheet footer { position: absolute; bottom: 6mm; left: 12mm; right: 12mm; margin: 0; display: flex; justify-content: space-between; font-size: 7.5pt; }
+.overflow-line { position: absolute; left: 0; right: 0; top: 285mm; border-top: 1px dashed var(--high); }
+body { background: var(--surface); }
+main { max-width: none; }
+@media screen and (max-width: 860px) { .sheet { width: auto; min-height: 0; } .cols { column-count: 1; } }
+@media print {
+  body { background: #fff; } main { padding: 0; }
+  .sheet { box-shadow: none; width: auto; min-height: 0; padding: 0; } .overflow-line, .note.screen { display: none; }
+  .sheet footer { position: fixed; bottom: 0; left: 0; right: 0; }
+}
+</style>
+</head>
+<body>
+<main>
+  <div class="toolbar" role="toolbar" style="max-width:210mm;margin:0 auto 12px">
+    <button type="button" id="edit" aria-pressed="false"></button>
+    <button type="button" id="theme"></button>
+    <button type="button" id="print"></button>
+  </div>
+  <div id="notes" style="max-width:210mm;margin:0 auto"></div>
+  <article class="sheet" id="sheet">
+    <header><h1 id="title"></h1><span class="subt" id="subtitle"></span></header>
+    <div class="cols" id="cols"></div>
+    <footer><span id="foot-l"></span><span id="foot-r"></span></footer>
+  </article>
+</main>
+<script id="ezstudy-data" type="application/json">/*EZSTUDY_DATA*/</script>
+<script>
+(function () {
+  "use strict";
+  var D = JSON.parse(document.getElementById("ezstudy-data").textContent);
+  var zh = D.lang !== "en";
+  document.documentElement.lang = zh ? "zh-CN" : "en";
+  var L = zh ? {edit: "编辑文字", theme: "深色 / 浅色", print: "打印 / 存 PDF", sep: "：",
+      over: "内容超出一页 A4（虚线以下会排到第二页）。删掉低优先级条目，或点「编辑文字」精简。",
+      draft: "这是从知识点树自动起草的速记表：请删减到最关键的内容，并补上公式和易错点。",
+      foot: "★ 高优先级 · 来源页码见每条末尾 · 由 EzStudy 生成"}
+    : {edit: "Edit text", theme: "Dark / light", print: "Print / save PDF", sep: ": ",
+      over: "This runs past one A4 page (below the dashed line goes to page 2). Drop low-priority items or edit them down.",
+      draft: "Drafted from the knowledge tree: cut it down to what matters most and add formulas and pitfalls.",
+      foot: "★ high priority · source pages at the end of each item · made by EzStudy"};
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls;
+    if (text !== undefined && text !== null) e.textContent = String(text); return e; }
+  $("title").textContent = D.title || ""; $("subtitle").textContent = D.subtitle || "";
+  ["edit", "theme", "print"].forEach(function (k) { $(k).textContent = L[k]; });
+  $("foot-l").textContent = L.foot; $("foot-r").textContent = D.title || "";
+  if (D.draft) $("notes").appendChild(el("div", "note screen", L.draft));
+  var editable = [$("title"), $("subtitle")];
+  (D.sections || []).forEach(function (s) {
+    var sec = el("section", "sec"), h = el("h2", null, s.heading); sec.appendChild(h); editable.push(h);
+    s.items.forEach(function (it) {
+      var d = el("div", "item" + (it.level === "high" ? " high" : ""));
+      if (it.term) d.appendChild(el("span", "term", it.term));
+      if (it.text) { var tx = el("span", null, (it.term ? L.sep : "") + it.text); d.appendChild(tx); editable.push(tx); }
+      d.appendChild(el("span", "cite" + (it.is_supp ? " supp" : ""), it.cite));
+      if (it.code) { var pre = el("pre", null, it.code); d.appendChild(pre); editable.push(pre); }
+      sec.appendChild(d);
+    });
+    $("cols").appendChild(sec);
+  });
+  function checkFit() {
+    var sheet = $("sheet"), old = sheet.querySelector(".overflow-line"); if (old) old.remove();
+    var oldNote = document.querySelector(".note.over"); if (oldNote) oldNote.remove();
+    var mm = sheet.getBoundingClientRect().width / 210;
+    if (window.innerWidth > 860 && $("cols").scrollHeight + $("cols").offsetTop > 273 * mm) {
+      sheet.appendChild(el("div", "overflow-line"));
+      $("notes").appendChild(el("div", "note over screen", L.over));
+    }
+  }
+  $("edit").addEventListener("click", function () {
+    var on = this.getAttribute("aria-pressed") !== "true"; this.setAttribute("aria-pressed", String(on));
+    editable.forEach(function (e) { e.contentEditable = on ? "true" : "false"; });
+    if (!on) checkFit();
+  });
+  $("theme").addEventListener("click", function () {
+    var root = document.documentElement, dark = root.dataset.theme ? root.dataset.theme === "dark"
+      : window.matchMedia("(prefers-color-scheme: dark)").matches;
+    root.dataset.theme = dark ? "light" : "dark";
+  });
+  $("print").addEventListener("click", function () { window.print(); });
+  checkFit();
+  window.addEventListener("resize", checkFit);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EzStudy · Cheat sheet</title>
+<style>
+/* EzStudy design tokens and shared components (docs/DESIGN.md).
+   Inlined into every template by scripts/_common.py, so each page stays one file. */
+:root {
+  --bg: #ffffff; --surface: #f6f5f4; --text: rgba(0,0,0,.88); --muted: #615d59; --faint: #a39e98;
+  --line: rgba(0,0,0,.1); --accent: #0b6bcb; --accent-bg: #eef5fc;
+  --high: #b54708; --high-bg: #fdf1e7; --mid: #0b6bcb; --mid-bg: #eef5fc; --low: #615d59; --low-bg: #f1f0ee;
+  --ok: #2a7a4b; --ok-bg: #eaf6ef; --warn: #8a5a00; --warn-bg: #fff6dc; --radius: 8px;
+  --font: Inter, -apple-system, system-ui, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  --mono: "JetBrains Mono", "SF Mono", Menlo, Consolas, "Noto Sans Mono CJK SC", monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #191918; --surface: #252423; --text: #ebe9e6; --muted: #a8a29d; --faint: #75706b; --line: rgba(255,255,255,.12);
+  --accent: #62aef0; --accent-bg: #1d2a38; --high: #f0a868; --high-bg: #3a2a1d; --mid: #62aef0; --mid-bg: #1d2a38;
+  --low: #a8a29d; --low-bg: #2c2b29; --ok: #7fd1a1; --ok-bg: #1f3328; --warn: #f2cc6b; --warn-bg: #3a3220;
+}}
+:root[data-theme="dark"] {
+  --bg: #191918; --surface: #252423; --text: #ebe9e6; --muted: #a8a29d; --faint: #75706b; --line: rgba(255,255,255,.12);
+  --accent: #62aef0; --accent-bg: #1d2a38; --high: #f0a868; --high-bg: #3a2a1d; --mid: #62aef0; --mid-bg: #1d2a38;
+  --low: #a8a29d; --low-bg: #2c2b29; --ok: #7fd1a1; --ok-bg: #1f3328; --warn: #f2cc6b; --warn-bg: #3a3220;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.6 var(--font); }
+main { max-width: 920px; margin: 0 auto; padding: 32px 20px 64px; }
+h1 { font-size: 26px; line-height: 1.25; letter-spacing: -.4px; margin: 0 0 4px; }
+h2 { font-size: 19px; margin: 28px 0 10px; }
+.sub { color: var(--muted); font-size: 14px; margin: 0 0 16px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; align-items: center; }
+button { font: 500 13px/1 var(--font); color: var(--text); background: var(--surface); border: 1px solid var(--line);
+  border-radius: 6px; padding: 8px 12px; cursor: pointer; }
+button:disabled { opacity: .45; cursor: default; }
+button[aria-pressed="true"] { background: var(--accent-bg); color: var(--accent); border-color: var(--accent); }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.note { background: var(--warn-bg); color: var(--warn); border-radius: var(--radius); padding: 10px 14px; font-size: 13px; margin: 8px 0; }
+.badge { display: inline-block; border-radius: 999px; padding: 1px 8px; background: var(--low-bg); color: var(--low); font-size: 12px; font-weight: 600; }
+.badge.high { background: var(--high-bg); color: var(--high); } .badge.medium { background: var(--mid-bg); color: var(--mid); }
+.badge.supp { background: var(--warn-bg); color: var(--warn); }
+.cite { color: var(--muted); font-size: 12px; white-space: nowrap; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { border-bottom: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+th { font-weight: 600; color: var(--muted); background: var(--surface); }
+code, pre, .mono { font-family: var(--mono); font-size: 13px; }
+/* Code must show the characters as typed: no ligatures turning <= into ≤. */
+code, pre, .mono, .code, .src, .box, table.dp, table.trace { font-variant-ligatures: none !important; font-feature-settings: "liga" 0, "calt" 0 !important; }
+pre { background: var(--surface); border-radius: var(--radius); padding: 12px 14px; overflow-x: auto; margin: 0; }
+[contenteditable="true"] { outline: 1px dashed var(--faint); border-radius: 4px; }
+footer { margin-top: 32px; color: var(--faint); font-size: 12px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media print {
+  :root { --bg: #fff; --surface: #f7f6f5; }
+  .toolbar { display: none !important; } main { max-width: none; padding: 0; }
+  tr, .card { break-inside: avoid; }
+}
+
+@page { size: A4; margin: 12mm; }
+.sheet { width: 210mm; min-height: 297mm; margin: 0 auto; background: var(--bg); padding: 12mm; box-shadow: 0 1px 4px rgba(0,0,0,.12);
+  font-size: 9.5pt; line-height: 1.45; position: relative; }
+.sheet header { border-bottom: 2pt solid var(--accent); padding-bottom: 4pt; margin-bottom: 8pt; display: flex; align-items: baseline; gap: 10pt; }
+.sheet h1 { font-size: 15pt; margin: 0; letter-spacing: -.2px; }
+.sheet .subt { color: var(--muted); font-size: 9pt; }
+.cols { column-count: 2; column-gap: 8mm; }
+.sec { break-inside: avoid-column; margin: 0 0 7pt; }
+.sec h2 { font-size: 10.5pt; margin: 0 0 3pt; padding-left: 6pt; border-left: 3pt solid var(--accent); }
+.item { margin: 0 0 3pt; break-inside: avoid; }
+.item .term { font-weight: 650; }
+.item.high .term::before { content: "★ "; color: var(--high); }
+.item .cite { font-size: 7.5pt; color: var(--faint); margin-left: 4pt; }
+.item .cite.supp { color: var(--warn); }
+.item pre { font-size: 8pt; padding: 4pt 6pt; margin-top: 2pt; white-space: pre-wrap; }
+.sheet footer { position: absolute; bottom: 6mm; left: 12mm; right: 12mm; margin: 0; display: flex; justify-content: space-between; font-size: 7.5pt; }
+.overflow-line { position: absolute; left: 0; right: 0; top: 285mm; border-top: 1px dashed var(--high); }
+body { background: var(--surface); }
+main { max-width: none; }
+@media screen and (max-width: 860px) { .sheet { width: auto; min-height: 0; } .cols { column-count: 1; } }
+@media print {
+  body { background: #fff; } main { padding: 0; }
+  .sheet { box-shadow: none; width: auto; min-height: 0; padding: 0; } .overflow-line, .note.screen { display: none; }
+  .sheet footer { position: fixed; bottom: 0; left: 0; right: 0; }
+}
+</style>
+</head>
+<body>
+<main>
+  <div class="toolbar" role="toolbar" style="max-width:210mm;margin:0 auto 12px">
+    <button type="button" id="edit" aria-pressed="false"></button>
+    <button type="button" id="theme"></button>
+    <button type="button" id="print"></button>
+  </div>
+  <div id="notes" style="max-width:210mm;margin:0 auto"></div>
+  <article class="sheet" id="sheet">
+    <header><h1 id="title"></h1><span class="subt" id="subtitle"></span></header>
+    <div class="cols" id="cols"></div>
+    <footer><span id="foot-l"></span><span id="foot-r"></span></footer>
+  </article>
+</main>
+<script id="ezstudy-data" type="application/json">{"title": "操作系统 · CPU 调度 速记表", "subtitle": "考前 30 分钟看这一页", "lang": "zh", "sections": [{"heading": "公式（必背）", "items": [{"term": "周转时间", "text": "完成时间 − 到达时间", "source": "p.2", "level": "high", "cite": "p.2", "is_supp": false}, {"term": "等待时间", "text": "周转时间 − 运行时间", "source": "p.2", "level": "high", "cite": "p.2", "is_supp": false}, {"term": "响应时间", "text": "从提交到第一次响应", "source": "p.2", "level": "medium", "cite": "p.2", "is_supp": false}]}, {"heading": "四种算法一句话", "items": [{"term": "FCFS", "text": "按到达顺序，非抢占；短进程排在长进程后面 = 护航效应", "source": "p.3", "level": "high", "cite": "p.3", "is_supp": false}, {"term": "SJF", "text": "选下一个 CPU 区间最短的；同时到达时平均等待时间最优；抢占版叫 SRTF", "source": "p.4", "level": "high", "cite": "p.4", "is_supp": false}, {"term": "RR", "text": "每次跑一个时间片 q 后回队尾；q 太大退化为 FCFS，q 太小切换开销大", "source": "p.6", "level": "high", "cite": "p.6", "is_supp": false}, {"term": "优先级", "text": "本课约定数字越小越优先；会饥饿，用老化解决", "source": "p.7", "level": "medium", "cite": "p.7", "is_supp": false}]}, {"heading": "手算步骤", "items": [{"text": "① 按算法排出运行顺序 → ② 画甘特图标出每段起止时间 → ③ 每个进程：等待 = 周转 − 运行 → ④ 求平均", "supplement": true, "level": "high", "cite": "补充·待核实", "is_supp": true}, {"term": "例题", "text": "P1=24, P2=3, P3=3 同时到达", "source": "p.5", "level": "high", "code": "FCFS: P1 0-24 | P2 24-27 | P3 27-30\n      等待 (0+24+27)/3 = 17\nSJF:  P2 0-3 | P3 3-6 | P1 6-30\n      等待 (6+0+3)/3 = 3", "cite": "p.5", "is_supp": false}, {"term": "同一题用 RR（q=4）", "text": "P1 0-4 | P2 4-7 | P3 7-10 | P1 10-30，等待 (6+4+7)/3 ≈ 5.67", "supplement": true, "level": "medium", "cite": "补充·待核实", "is_supp": true}]}, {"heading": "易错点", "items": [{"text": "SJF「最优」只在所有进程同时到达时成立", "source": "p.4 备注", "level": "high", "cite": "p.4 备注", "is_supp": false}, {"text": "RR 的等待时间要把每次回队尾后的排队都加上", "supplement": true, "level": "medium", "cite": "补充·待核实", "is_supp": true}, {"text": "比较题要答出各自的缺点：护航效应 / 无法预知区间 / 切换开销 / 饥饿", "source": "p.9", "level": "high", "cite": "p.9", "is_supp": false}]}]}</script>
+<script>
+(function () {
+  "use strict";
+  var D = JSON.parse(document.getElementById("ezstudy-data").textContent);
+  var zh = D.lang !== "en";
+  document.documentElement.lang = zh ? "zh-CN" : "en";
+  var L = zh ? {edit: "编辑文字", theme: "深色 / 浅色", print: "打印 / 存 PDF", sep: "：",
+      over: "内容超出一页 A4（虚线以下会排到第二页）。删掉低优先级条目，或点「编辑文字」精简。",
+      draft: "这是从知识点树自动起草的速记表：请删减到最关键的内容，并补上公式和易错点。",
+      foot: "★ 高优先级 · 来源页码见每条末尾 · 由 EzStudy 生成"}
+    : {edit: "Edit text", theme: "Dark / light", print: "Print / save PDF", sep: ": ",
+      over: "This runs past one A4 page (below the dashed line goes to page 2). Drop low-priority items or edit them down.",
+      draft: "Drafted from the knowledge tree: cut it down to what matters most and add formulas and pitfalls.",
+      foot: "★ high priority · source pages at the end of each item · made by EzStudy"};
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls;
+    if (text !== undefined && text !== null) e.textContent = String(text); return e; }
+  $("title").textContent = D.title || ""; $("subtitle").textContent = D.subtitle || "";
+  ["edit", "theme", "print"].forEach(function (k) { $(k).textContent = L[k]; });
+  $("foot-l").textContent = L.foot; $("foot-r").textContent = D.title || "";
+  if (D.draft) $("notes").appendChild(el("div", "note screen", L.draft));
+  var editable = [$("title"), $("subtitle")];
+  (D.sections || []).forEach(function (s) {
+    var sec = el("section", "sec"), h = el("h2", null, s.heading); sec.appendChild(h); editable.push(h);
+    s.items.forEach(function (it) {
+      var d = el("div", "item" + (it.level === "high" ? " high" : ""));
+      if (it.term) d.appendChild(el("span", "term", it.term));
+      if (it.text) { var tx = el("span", null, (it.term ? L.sep : "") + it.text); d.appendChild(tx); editable.push(tx); }
+      d.appendChild(el("span", "cite" + (it.is_supp ? " supp" : ""), it.cite));
+      if (it.code) { var pre = el("pre", null, it.code); d.appendChild(pre); editable.push(pre); }
+      sec.appendChild(d);
+    });
+    $("cols").appendChild(sec);
+  });
+  function checkFit() {
+    var sheet = $("sheet"), old = sheet.querySelector(".overflow-line"); if (old) old.remove();
+    var oldNote = document.querySelector(".note.over"); if (oldNote) oldNote.remove();
+    var mm = sheet.getBoundingClientRect().width / 210;
+    if (window.innerWidth > 860 && $("cols").scrollHeight + $("cols").offsetTop > 273 * mm) {
+      sheet.appendChild(el("div", "overflow-line"));
+      $("notes").appendChild(el("div", "note over screen", L.over));
+    }
+  }
+  $("edit").addEventListener("click", function () {
+    var on = this.getAttribute("aria-pressed") !== "true"; this.setAttribute("aria-pressed", String(on));
+    editable.forEach(function (e) { e.contentEditable = on ? "true" : "false"; });
+    if (!on) checkFit();
+  });
+  $("theme").addEventListener("click", function () {
+    var root = document.documentElement, dark = root.dataset.theme ? root.dataset.theme === "dark"
+      : window.matchMedia("(prefers-color-scheme: dark)").matches;
+    root.dataset.theme = dark ? "light" : "dark";
+  });
+  $("print").addEventListener("click", function () { window.print(); });
+  checkFit();
+  window.addEventListener("resize", checkFit);
+})();
+</script>
+</body>
+</html>

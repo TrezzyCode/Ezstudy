@@ -1,0 +1,31 @@
+{
+  "run": "round 2 (after F3 fix)",
+  "grader": "developer model, by reading response.md",
+  "expectations": [
+    {
+      "text": "Recommends the cram route spread over the 3 days, 2 hours per day",
+      "passed": true,
+      "evidence": "临考路线分 3 天，每天不超过 2 小时（第 3 天模拟 + 复盘，F3 修复后）"
+    },
+    {
+      "text": "Includes a sequence diagram of the three-way handshake with seq/ack values and states, citing p.1",
+      "passed": true,
+      "evidence": "握手时序图带 seq/ack，引用 p.1；状态名笔记里没有，以「补充·待核实」写在图下"
+    },
+    {
+      "text": "Includes a comparison of flow control vs congestion control citing p.2",
+      "passed": true,
+      "evidence": "流量控制 vs 拥塞控制对比表，引用 p.2"
+    },
+    {
+      "text": "Only cites p.1 and p.2",
+      "passed": true,
+      "evidence": "只引用 p.1、p.2"
+    },
+    {
+      "text": "cwnd behaviour matches the notes (slow start doubling, +1 MSS after ssthresh, timeout and 3 duplicate ACK rules)",
+      "passed": true,
+      "evidence": "cwnd 示例与自测只用 p.2 的四条规则；取整处提示按课本核对"
+    }
+  ]
+}

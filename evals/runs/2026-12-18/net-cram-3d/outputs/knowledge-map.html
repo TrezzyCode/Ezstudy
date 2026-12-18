@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EzStudy · Knowledge map</title>
+<style>
+/* EzStudy design tokens: warm neutrals, one calm accent, no saturated fills.
+   Shared with the PDF and Word exports (see docs/DESIGN.md). */
+:root {
+  --bg: #ffffff; --surface: #f6f5f4; --text: rgba(0,0,0,.88); --muted: #615d59; --faint: #a39e98;
+  --line: rgba(0,0,0,.1); --accent: #0b6bcb; --accent-bg: #eef5fc;
+  --high: #b54708; --high-bg: #fdf1e7; --mid: #0b6bcb; --mid-bg: #eef5fc; --low: #615d59; --low-bg: #f1f0ee;
+  --warn: #8a5a00; --warn-bg: #fff6dc; --radius: 8px;
+  --font: Inter, -apple-system, system-ui, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #191918; --surface: #252423; --text: #ebe9e6; --muted: #a8a29d; --faint: #75706b; --line: rgba(255,255,255,.12);
+  --accent: #62aef0; --accent-bg: #1d2a38; --high: #f0a868; --high-bg: #3a2a1d; --mid: #62aef0; --mid-bg: #1d2a38;
+  --low: #a8a29d; --low-bg: #2c2b29; --warn: #f2cc6b; --warn-bg: #3a3220;
+}}
+:root[data-theme="dark"] {
+  --bg: #191918; --surface: #252423; --text: #ebe9e6; --muted: #a8a29d; --faint: #75706b; --line: rgba(255,255,255,.12);
+  --accent: #62aef0; --accent-bg: #1d2a38; --high: #f0a868; --high-bg: #3a2a1d; --mid: #62aef0; --mid-bg: #1d2a38;
+  --low: #a8a29d; --low-bg: #2c2b29; --warn: #f2cc6b; --warn-bg: #3a3220;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.6 var(--font); }
+main { max-width: 920px; margin: 0 auto; padding: 32px 20px 64px; }
+header h1 { font-size: 26px; line-height: 1.25; letter-spacing: -.4px; margin: 0 0 4px; }
+.sub { color: var(--muted); font-size: 14px; margin: 0 0 16px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+button { font: 500 13px/1 var(--font); color: var(--text); background: var(--surface); border: 1px solid var(--line);
+  border-radius: 6px; padding: 8px 12px; cursor: pointer; }
+button[aria-pressed="true"] { background: var(--accent-bg); color: var(--accent); border-color: var(--accent); }
+button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.note { background: var(--warn-bg); color: var(--warn); border-radius: var(--radius); padding: 10px 14px; font-size: 13px; margin: 8px 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--muted); margin: 8px 0 20px; }
+details.chapter { border-top: 1px solid var(--line); padding: 14px 0; }
+details.chapter > summary { font-size: 19px; font-weight: 700; cursor: pointer; list-style: none; }
+details.chapter > summary::before { content: "▸"; display: inline-block; width: 1.1em; color: var(--faint); transition: transform .15s; }
+details.chapter[open] > summary::before { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) { details.chapter > summary::before { transition: none; } }
+.topic { margin: 14px 0 0 1.1em; }
+.topic h3 { font-size: 15px; margin: 0 0 8px; color: var(--muted); font-weight: 600; }
+.points { display: grid; gap: 8px; }
+.point { background: var(--surface); border-radius: var(--radius); padding: 10px 14px; border-left: 3px solid var(--line); }
+.point.high { border-left-color: var(--high); } .point.medium { border-left-color: var(--mid); }
+.point.flash { box-shadow: 0 0 0 2px var(--accent); }
+.point h4 { font-size: 15px; margin: 0; font-weight: 600; }
+.point p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; font-size: 12px; }
+.badge { border-radius: 999px; padding: 1px 8px; background: var(--low-bg); color: var(--low); font-weight: 600; }
+.badge.high { background: var(--high-bg); color: var(--high); } .badge.medium { background: var(--mid-bg); color: var(--mid); }
+.badge.supp { background: var(--warn-bg); color: var(--warn); }
+.deps a { color: var(--accent); text-decoration: none; } .deps a:hover { text-decoration: underline; }
+.hidden { display: none !important; }
+[contenteditable="true"] { outline: 1px dashed var(--faint); border-radius: 4px; }
+footer { margin-top: 32px; color: var(--faint); font-size: 12px; }
+@media print {
+  :root { --bg: #fff; --surface: #f7f6f5; }
+  .toolbar { display: none; } main { max-width: none; padding: 0; }
+  details.chapter { break-inside: auto; } .point { break-inside: avoid; }
+  details.chapter > summary::before { content: ""; width: 0; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1 id="title"></h1>
+    <p class="sub" id="subtitle"></p>
+    <div id="notes"></div>
+    <div class="toolbar" role="toolbar">
+      <button type="button" id="filter-high" aria-pressed="false"></button>
+      <button type="button" id="expand"></button>
+      <button type="button" id="edit" aria-pressed="false"></button>
+      <button type="button" id="theme"></button>
+      <button type="button" id="print"></button>
+    </div>
+    <div class="legend" id="legend"></div>
+  </header>
+  <section id="map"></section>
+  <footer id="footer"></footer>
+</main>
+<script type="application/json" id="ezstudy-data">{"tree": {"schema": "ezstudy.tree/1", "course": "计算机网络 · 传输层（第 3 章）", "language": "zh", "source_files": [{"id": "s1", "name": "net-tcp-notes.md", "pages": 2}], "chapters": [{"id": "c1", "title": "TCP", "topics": [{"id": "t1", "title": "连接管理", "points": [{"id": "n1", "title": "三次握手", "type": "algorithm", "summary": "SYN(seq=x) → SYN+ACK(seq=y, ack=x+1) → ACK(ack=y+1)", "sources": [{"file": "s1", "pages": [1]}], "depends_on": [], "importance": "high", "importance_basis": "p.1：老师说握手和挥手的过程图期中一定会考", "exam_signal": "explicit", "difficulty": "medium", "question_types": ["design", "concept"], "keywords": ["三次握手", "SYN"]}, {"id": "n2", "title": "为什么要三次握手", "type": "rule", "summary": "防止失效的连接请求又传到服务器而错误建立连接", "sources": [{"file": "s1", "pages": [1]}], "depends_on": ["n1"], "importance": "medium", "importance_basis": "p.1 单独列出原因，常见简答", "exam_signal": "inferred", "difficulty": "medium", "question_types": ["concept"], "keywords": ["为什么三次"]}, {"id": "n3", "title": "四次挥手", "type": "algorithm", "summary": "双方各自发送 FIN 并收到对方的 ACK", "sources": [{"file": "s1", "pages": [1]}], "depends_on": ["n1"], "importance": "high", "importance_basis": "p.1：过程图期中一定会考", "exam_signal": "explicit", "difficulty": "medium", "question_types": ["design"], "keywords": ["四次挥手", "FIN"]}, {"id": "n4", "title": "TIME_WAIT 与 2MSL", "type": "rule", "summary": "主动关闭方最后进入 TIME_WAIT，等 2MSL 再关闭", "sources": [{"file": "s1", "pages": [1]}], "depends_on": ["n3"], "importance": "medium", "importance_basis": "挥手过程的一部分", "exam_signal": "inferred", "difficulty": "easy", "question_types": ["concept"], "keywords": ["TIME_WAIT", "2MSL"]}]}, {"id": "t2", "title": "流量控制与拥塞控制", "points": [{"id": "n5", "title": "流量控制（rwnd）", "type": "definition", "summary": "接收方用 rwnd 告诉发送方还能收多少", "sources": [{"file": "s1", "pages": [2]}], "depends_on": [], "importance": "high", "importance_basis": "p.2 易错：与拥塞控制经常被混为一谈", "exam_signal": "inferred", "difficulty": "easy", "question_types": ["concept", "comparison"], "keywords": ["流量控制", "rwnd"]}, {"id": "n6", "title": "拥塞控制（cwnd）", "type": "definition", "summary": "发送方用 cwnd 限制速率，防止把网络淹没", "sources": [{"file": "s1", "pages": [2]}], "depends_on": [], "importance": "high", "importance_basis": "p.2 易错提示", "exam_signal": "inferred", "difficulty": "easy", "question_types": ["concept", "comparison"], "keywords": ["拥塞控制", "cwnd"]}, {"id": "n7", "title": "发送窗口 = min(rwnd, cwnd)", "type": "rule", "summary": "两个窗口取小", "sources": [{"file": "s1", "pages": [2]}], "depends_on": ["n5", "n6"], "importance": "medium", "importance_basis": "连接两种控制的公式", "exam_signal": "inferred", "difficulty": "easy", "question_types": ["calculation"], "keywords": ["发送窗口"]}, {"id": "n8", "title": "慢启动与拥塞避免", "type": "algorithm", "summary": "cwnd 从 1 MSS 起每 RTT 翻倍到 ssthresh，之后每 RTT 加 1", "sources": [{"file": "s1", "pages": [2]}], "depends_on": ["n6"], "importance": "high", "importance_basis": "p.2：期末常考画 cwnd 随 RTT 变化的图（这次是期中，按推断处理）", "exam_signal": "inferred", "difficulty": "medium", "question_types": ["calculation", "design"], "keywords": ["慢启动", "拥塞避免", "ssthresh"]}, {"id": "n9", "title": "超时与 3 个重复 ACK", "type": "rule", "summary": "超时：ssthresh=cwnd/2，cwnd=1；3 个重复 ACK（Reno）：ssthresh=cwnd/2，cwnd 减半进入拥塞避免", "sources": [{"file": "s1", "pages": [2]}], "depends_on": ["n8"], "importance": "high", "importance_basis": "画 cwnd 图必须用到", "exam_signal": "inferred", "difficulty": "hard", "question_types": ["calculation"], "keywords": ["超时", "重复 ACK", "快速恢复"]}, {"id": "n10", "title": "流量控制 vs 拥塞控制", "type": "comparison", "summary": "谁控制、防止什么、用哪个窗口", "sources": [{"file": "s1", "pages": [2]}], "depends_on": ["n5", "n6"], "importance": "high", "importance_basis": "p.2 易错：经常被混为一谈", "exam_signal": "inferred", "difficulty": "easy", "question_types": ["comparison"], "keywords": ["对比"]}]}]}]}, "unread": [], "generated": "2026-12-18"}</script>
+<script>
+(function () {
+  "use strict";
+  var data = JSON.parse(document.getElementById("ezstudy-data").textContent);
+  var tree = data.tree;
+  var zh = (tree.language || "zh").indexOf("zh") === 0;
+  var L = zh ? {
+    high: "高", medium: "中", low: "低", importance: "重要度", explicit: "材料明确", inferred: "推断",
+    supp: "补充内容·请核实", deps: "先学：", filterHigh: "只看高重要度", expand: "全部展开", collapse: "全部收起",
+    edit: "编辑文字", theme: "切换深浅色", print: "打印 / 存为 PDF", points: "个知识点", sources: "来源",
+    unread: "以下页面未能读取，内容可能缺失：", inferredNote: "重要度是根据材料信号推断的，最终以老师的要求为准。",
+    types: { definition: "定义", rule: "公式/规则", algorithm: "流程/算法", comparison: "对比", example: "例题", code: "代码" },
+    diff: { easy: "难度 易", medium: "难度 中", hard: "难度 难" }, page: "p.", footer: "由 EzStudy 生成"
+  } : {
+    high: "High", medium: "Medium", low: "Low", importance: "Importance", explicit: "Stated in material", inferred: "Inferred",
+    supp: "Supplement · verify", deps: "Learn first: ", filterHigh: "High priority only", expand: "Expand all", collapse: "Collapse all",
+    edit: "Edit text", theme: "Light / dark", print: "Print / save as PDF", points: "points", sources: "Sources",
+    unread: "These pages could not be read and may be missing: ", inferredNote: "Importance is inferred from signals in the material. Your teacher's instructions take precedence.",
+    types: { definition: "Definition", rule: "Formula / rule", algorithm: "Process / algorithm", comparison: "Comparison", example: "Worked example", code: "Code" },
+    diff: { easy: "Easy", medium: "Moderate", hard: "Hard" }, page: "p.", footer: "Made with EzStudy"
+  };
+  document.documentElement.lang = zh ? "zh-CN" : "en";
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined && text !== null) e.textContent = String(text);
+    return e;
+  }
+  var fileNames = {};
+  (tree.source_files || []).forEach(function (f) { fileNames[f.id] = f.name; });
+  var multiFile = (tree.source_files || []).length > 1;
+  function cite(sources) {
+    return (sources || []).map(function (s) {
+      var pages = (s.pages || []).join(", ");
+      return (multiFile ? (fileNames[s.file] || s.file) + " " : "") + L.page + pages;
+    }).join("; ");
+  }
+  var titles = {};
+  var count = 0;
+  tree.chapters.forEach(function (c) { c.topics.forEach(function (t) { t.points.forEach(function (p) { titles[p.id] = p.title; count++; }); }); });
+
+  document.title = tree.course + " · EzStudy";
+  document.getElementById("title").textContent = tree.course;
+  document.getElementById("subtitle").textContent = count + " " + L.points + " · " + L.sources + ": " +
+    (tree.source_files || []).map(function (f) { return f.name; }).join(", ");
+  var notes = document.getElementById("notes");
+  notes.appendChild(el("div", "note", L.inferredNote));
+  if (data.unread && data.unread.length) notes.appendChild(el("div", "note", L.unread + data.unread.join(", ")));
+
+  var legend = document.getElementById("legend");
+  ["high", "medium", "low"].forEach(function (k) { legend.appendChild(el("span", "badge " + k, L.importance + " " + L[k])); });
+  legend.appendChild(el("span", "badge supp", L.supp));
+
+  var map = document.getElementById("map");
+  tree.chapters.forEach(function (c, ci) {
+    var d = el("details", "chapter"); d.open = true;
+    d.appendChild(el("summary", "editable", c.title));
+    c.topics.forEach(function (t) {
+      var topic = el("div", "topic");
+      topic.appendChild(el("h3", "editable", t.title));
+      var list = el("div", "points");
+      t.points.forEach(function (p) {
+        var card = el("article", "point " + p.importance);
+        card.id = "pt-" + p.id;
+        card.dataset.importance = p.importance;
+        card.appendChild(el("h4", "editable", p.title));
+        if (p.summary) card.appendChild(el("p", "editable", p.summary));
+        var meta = el("div", "meta");
+        meta.appendChild(el("span", "badge " + p.importance, L.importance + " " + L[p.importance]));
+        if (p.importance_basis) meta.lastChild.title = p.importance_basis;
+        meta.appendChild(el("span", "badge", L.types[p.type] || p.type));
+        if (p.difficulty) meta.appendChild(el("span", "badge", L.diff[p.difficulty] || p.difficulty));
+        if (p.exam_signal) meta.appendChild(el("span", "badge", L[p.exam_signal]));
+        if (p.supplement) meta.appendChild(el("span", "badge supp", L.supp));
+        else meta.appendChild(el("span", "badge", cite(p.sources)));
+        card.appendChild(meta);
+        if (p.depends_on && p.depends_on.length) {
+          var deps = el("div", "meta deps", L.deps);
+          p.depends_on.forEach(function (id, i) {
+            var a = el("a", null, titles[id] || id); a.href = "#pt-" + id;
+            a.addEventListener("click", function () {
+              var target = document.getElementById("pt-" + id);
+              if (!target) return;
+              var parent = target.closest("details"); if (parent) parent.open = true;
+              target.classList.add("flash"); setTimeout(function () { target.classList.remove("flash"); }, 1600);
+            });
+            if (i) deps.appendChild(document.createTextNode("、"));
+            deps.appendChild(a);
+          });
+          card.appendChild(deps);
+        }
+        list.appendChild(card);
+      });
+      topic.appendChild(list); d.appendChild(topic);
+    });
+    map.appendChild(d);
+  });
+  document.getElementById("footer").textContent = L.footer + (data.generated ? " · " + data.generated : "");
+
+  var fh = document.getElementById("filter-high"); fh.textContent = L.filterHigh;
+  fh.addEventListener("click", function () {
+    var on = fh.getAttribute("aria-pressed") !== "true"; fh.setAttribute("aria-pressed", String(on));
+    document.querySelectorAll(".point").forEach(function (p) { p.classList.toggle("hidden", on && p.dataset.importance !== "high"); });
+  });
+  var ex = document.getElementById("expand"); ex.textContent = L.collapse; var allOpen = true;
+  ex.addEventListener("click", function () {
+    allOpen = !allOpen; ex.textContent = allOpen ? L.collapse : L.expand;
+    document.querySelectorAll("details.chapter").forEach(function (d) { d.open = allOpen; });
+  });
+  var ed = document.getElementById("edit"); ed.textContent = L.edit;
+  ed.addEventListener("click", function () {
+    var on = ed.getAttribute("aria-pressed") !== "true"; ed.setAttribute("aria-pressed", String(on));
+    document.querySelectorAll(".editable").forEach(function (e) { e.contentEditable = on ? "true" : "false"; });
+  });
+  var th = document.getElementById("theme"); th.textContent = L.theme;
+  th.addEventListener("click", function () {
+    var root = document.documentElement;
+    var dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    root.dataset.theme = dark ? "light" : "dark";
+  });
+  var pr = document.getElementById("print"); pr.textContent = L.print;
+  pr.addEventListener("click", function () {
+    document.querySelectorAll("details.chapter").forEach(function (d) { d.open = true; });
+    window.print();
+  });
+})();
+</script>
+</body>
+</html>

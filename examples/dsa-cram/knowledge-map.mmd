@@ -1,0 +1,75 @@
+flowchart LR
+  subgraph n_c1["Sorting"]
+    subgraph n_t1["How sorts are compared"]
+      direction TB
+      n_p1["Time, extra space, stability · p.2"]
+      class n_p1 low
+      n_p2["What a stable sort is · Supplement · verify"]
+      class n_p2 supp
+    end
+    class n_t1 group
+    subgraph n_t2["Sorting algorithms"]
+      direction TB
+      n_p3["Insertion sort · p.3"]
+      class n_p3 high
+      n_p4["Merge sort · p.4"]
+      class n_p4 medium
+      n_p5["Quicksort (Lomuto partition) · p.5"]
+      class n_p5 high
+      n_p6["Sorting comparison table · p.6"]
+      class n_p6 high
+      n_p7["Ω(n log n) lower bound · p.7"]
+      class n_p7 medium
+    end
+    class n_t2 group
+  end
+  class n_c1 chapter
+  subgraph n_c2["Graphs"]
+    subgraph n_t3["Representing graphs"]
+      direction TB
+      n_p8["Adjacency matrix vs list · p.8"]
+      class n_p8 medium
+    end
+    class n_t3 group
+    subgraph n_t4["Traversal"]
+      direction TB
+      n_p9["BFS · p.9"]
+      class n_p9 high
+      n_p10["DFS · p.10"]
+      class n_p10 high
+      n_p11["Topological sort · p.11"]
+      class n_p11 medium
+    end
+    class n_t4 group
+    subgraph n_t5["Shortest paths"]
+      direction TB
+      n_p12["Dijkstra's algorithm · p.12,13"]
+      class n_p12 high
+      n_p13["Common mistakes · p.14"]
+      class n_p13 medium
+    end
+    class n_t5 group
+  end
+  class n_c2 chapter
+  n_p1 --> n_p2
+  n_p1 --> n_p3
+  n_p1 --> n_p4
+  n_p1 --> n_p5
+  n_p2 --> n_p6
+  n_p3 --> n_p6
+  n_p4 --> n_p6
+  n_p5 --> n_p6
+  n_p6 --> n_p7
+  n_p8 --> n_p9
+  n_p8 --> n_p10
+  n_p10 --> n_p11
+  n_p9 --> n_p12
+  n_p5 --> n_p13
+  n_p9 --> n_p13
+  n_p12 --> n_p13
+  classDef high fill:#fdf1e7,stroke:#b54708,color:#3d2408,stroke-width:1.5px
+  classDef medium fill:#eef5fc,stroke:#0b6bcb,color:#0d2a4a
+  classDef low fill:#f6f5f4,stroke:#a39e98,color:#3d3a37
+  classDef supp fill:#fff6dc,stroke:#8a5a00,color:#3d2b00,stroke-dasharray:4 3
+  classDef group fill:#fbfaf9,stroke:#d6d3cf,color:#615d59
+  classDef chapter fill:#ffffff,stroke:#a39e98,color:#1f1e1c
