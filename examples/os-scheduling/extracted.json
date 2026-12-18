@@ -1,0 +1,176 @@
+{
+  "schema": "ezstudy.extraction/1",
+  "files": [
+    {
+      "id": "s1",
+      "name": "os-scheduling.pptx",
+      "kind": "pptx",
+      "backend": "stdlib",
+      "page_count": 9,
+      "pages": [
+        {
+          "page": 1,
+          "title": "CPU 调度（第 5 章）",
+          "text": "操作系统 · 进程管理\n本章目标：理解调度准则并会手算平均等待时间",
+          "notes": "",
+          "bold": [
+            "等待时间"
+          ],
+          "exam_keywords": [],
+          "pictures": 0,
+          "chars": 40,
+          "unread": false,
+          "unread_reason": null
+        },
+        {
+          "page": 2,
+          "title": "调度准则",
+          "text": "CPU 利用率、吞吐量\n周转时间 = 完成时间 − 到达时间\n等待时间 = 周转时间 − 运行时间\n响应时间：从提交到第一次响应",
+          "notes": "考试重点：周转时间与等待时间的公式一定要会算。",
+          "bold": [
+            "周转时间",
+            "等待时间"
+          ],
+          "exam_keywords": [
+            "考试",
+            "重点"
+          ],
+          "pictures": 0,
+          "chars": 56,
+          "unread": false,
+          "unread_reason": null
+        },
+        {
+          "page": 3,
+          "title": "先来先服务 FCFS",
+          "text": "按到达顺序运行，非抢占\n实现简单：一个 FIFO 队列\n护航效应（convoy effect）：短进程排在长进程后面",
+          "notes": "",
+          "bold": [
+            "护航效应"
+          ],
+          "exam_keywords": [],
+          "pictures": 0,
+          "chars": 62,
+          "unread": false,
+          "unread_reason": null
+        },
+        {
+          "page": 4,
+          "title": "最短作业优先 SJF",
+          "text": "选择下一个 CPU 区间最短的进程\n在平均等待时间上是最优的\n难点：无法提前知道下一个 CPU 区间长度，只能预测\n抢占式版本称为 SRTF",
+          "notes": "注意：SJF 最优的前提是所有进程同时到达。",
+          "bold": [
+            "等待时间"
+          ],
+          "exam_keywords": [
+            "注意"
+          ],
+          "pictures": 0,
+          "chars": 71,
+          "unread": false,
+          "unread_reason": null
+        },
+        {
+          "page": 5,
+          "title": "例题：FCFS 与 SJF",
+          "text": "P1=24, P2=3, P3=3，同时到达\nFCFS 平均等待时间 = (0+24+27)/3 = 17\nSJF 平均等待时间 = (6+0+3)/3 = 3",
+          "notes": "这类手算题每年都考。",
+          "bold": [
+            "SJF",
+            "等待时间"
+          ],
+          "exam_keywords": [
+            "都考"
+          ],
+          "pictures": 0,
+          "chars": 77,
+          "unread": false,
+          "unread_reason": null
+        },
+        {
+          "page": 6,
+          "title": "时间片轮转 RR",
+          "text": "每个进程运行一个时间片 q 后回到就绪队列末尾\nq 太大 → 退化为 FCFS\nq 太小 → 上下文切换开销过大",
+          "notes": "",
+          "bold": [],
+          "exam_keywords": [],
+          "pictures": 0,
+          "chars": 52,
+          "unread": false,
+          "unread_reason": null
+        },
+        {
+          "page": 7,
+          "title": "优先级调度",
+          "text": "数字越小优先级越高（本课约定）\n问题：饥饿（starvation）\n解决：老化（aging），等待越久优先级越高",
+          "notes": "",
+          "bold": [
+            "老化",
+            "饥饿"
+          ],
+          "exam_keywords": [],
+          "pictures": 0,
+          "chars": 59,
+          "unread": false,
+          "unread_reason": null
+        },
+        {
+          "page": 8,
+          "title": "",
+          "text": "",
+          "notes": "",
+          "bold": [],
+          "exam_keywords": [],
+          "pictures": 0,
+          "chars": 0,
+          "unread": true,
+          "unread_reason": "no extractable text (scanned page or blank)"
+        },
+        {
+          "page": 9,
+          "title": "本章小结",
+          "text": "FCFS 简单但有护航效应\nSJF 平均等待时间最优\nRR 适合分时系统\n优先级调度要用老化防止饥饿",
+          "notes": "期末会考调度算法的比较。",
+          "bold": [
+            "SJF",
+            "护航效应",
+            "等待时间",
+            "老化",
+            "饥饿"
+          ],
+          "exam_keywords": [
+            "会考",
+            "期末"
+          ],
+          "pictures": 0,
+          "chars": 48,
+          "unread": false,
+          "unread_reason": null
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "repeated_terms": [
+    {
+      "term": "等待时间",
+      "pages": 5
+    },
+    {
+      "term": "护航效应",
+      "pages": 2
+    },
+    {
+      "term": "SJF",
+      "pages": 2
+    },
+    {
+      "term": "老化",
+      "pages": 2
+    },
+    {
+      "term": "饥饿",
+      "pages": 2
+    }
+  ]
+}

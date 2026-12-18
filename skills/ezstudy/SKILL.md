@@ -1,0 +1,104 @@
+---
+name: ezstudy
+description: Turns IT/CS lecture slides (PDF, PPTX), notes, or a one-line learning goal into visual study materials with page citations - a knowledge map, exam-priority list and a study route picked by time left (long-term, quick start, or exam cram). Use when a student shares course slides or asks to review, cram, plan or learn a computer science topic, e.g. "help me review", "here are my lecturer's slides", "exam tomorrow", "how do I learn X", "make a knowledge map", "get me up to speed on X", "帮我复习", "这是老师的slide", "明天考试", "怎么学", "做个知识地图", "快速上手". Do not use for casual chat, for writing or debugging code, or for doing graded homework, lab reports or live exam questions.
+license: MIT
+compatibility: Works without code execution. Python 3 scripts are optional accelerators (standard library; pdfplumber or pypdf improve PDF reading).
+metadata:
+  version: "0.1.0-dev"
+  repository: "https://github.com/TrezzyCode/Ezstudy"
+---
+
+# EzStudy
+
+Turn course material into visual study materials and a plan that fits the time the student has left.
+Reply in the user's language. Scripts speed things up; every step also works without them.
+
+## Workflow
+
+Copy this checklist into your reply and keep it updated:
+
+```
+EzStudy progress:
+- [ ] 1. Read the material
+- [ ] 2. Diagnose (one message)
+- [ ] 3. Build the knowledge tree
+- [ ] 4. Recommend a route
+- [ ] 5. Generate the materials
+- [ ] 6. Self-check
+- [ ] 7. Offer PDF / Word export
+```
+
+### 1. Read the material
+
+Inputs: slide files, textbook excerpts, pasted notes, a one-line goal, or a mix.
+
+- **Code execution available**: run
+  `python scripts/extract_slides.py FILE [FILE ...] --out-dir ezstudy-out`
+  then read `ezstudy-out/extracted.md`. It keeps page numbers, speaker notes, bold text, exam keywords and flags unread pages.
+- **No code execution, or the script fails**: read the attachment directly. Chat can read PDFs (charts too up to 100 pages) but not PPTX: ask the user to export to PDF or paste the slide text. Never stop with an error; always offer the next way in. Details: [references/no-script-fallback.md](references/no-script-fallback.md).
+- **Only a goal, no material**: continue. Every point you produce is then a supplement (step 3) and must be marked so.
+
+Tell the user which pages could not be read (scanned pages, text inside images) before going on.
+
+### 2. Diagnose in one message
+
+Ask only what the user has not already said, all in one message, each with options:
+
+1. Time until the exam or deadline (hours / days / weeks)
+2. Current level (new to it / went to lectures / mostly know it)
+3. Time per day they can spend
+4. Goal: real mastery, or pass with the best score
+
+If the user says "just do it" or does not answer, assume: exam in 2 weeks, attended lectures, 2 h/day, score; and say so.
+
+### 3. Build the knowledge tree
+
+Split into chapter → topic → point. Follow [references/knowledge-tree.md](references/knowledge-tree.md) for the JSON format and the rules. The core rules:
+
+- Every point cites its source pages. Content not in the material is `"supplement": true` and shown as "Supplement · verify".
+- Importance is high / medium / low with a stated basis. Keep "the material says so" (`explicit`) apart from "I infer it may be tested" (`inferred`). Signals: [references/exam-prioritization.md](references/exam-prioritization.md).
+- Never invent page numbers, definitions, formulas or exam topics.
+
+Save it as `ezstudy-out/knowledge-tree.json` when you can write files.
+
+### 4. Recommend a route
+
+| Time left | Goal | Route |
+|---|---|---|
+| ≤ 3 days | any | Exam cram |
+| a few days, or "need to use it soon" | use it | Quick start |
+| ≥ 2 weeks | mastery | Long-term |
+
+State the recommendation and why in one or two sentences, and let the user switch. Switching reuses the same knowledge tree; do not re-read the material. Route steps and outputs: [references/modes.md](references/modes.md).
+
+### 5. Generate the materials
+
+Always start with the knowledge map:
+
+- **With code execution**:
+  `python scripts/knowledge_map.py ezstudy-out/knowledge-tree.json --extraction ezstudy-out/extracted.json --out-dir ezstudy-out`
+  It checks the tree (unknown ids, cycles, pages that do not exist or were unread) and writes `knowledge-map.mmd` and a self-contained `knowledge-map.html`. Fix every ERROR and run again. Show the Mermaid in chat and give the HTML file.
+- **Without code execution**: write the Mermaid yourself, following [references/visual-templates.md](references/visual-templates.md).
+
+Then the route's other outputs from [references/modes.md](references/modes.md). One diagram explains one thing; keep output length in line with the time the user has.
+
+### 6. Self-check
+
+Before handing over, check against the material:
+
+- Every cited page exists and says what you claim.
+- Supplements are marked. Inferred exam points are labelled as inferred.
+- Code, algorithms and complexity are traced or run, not guessed.
+- List the pages you could not read.
+
+End with one line: exam priorities are inferred from the material; the teacher's instructions take precedence, and past papers would make them more accurate.
+
+### 7. Offer PDF / Word export
+
+After producing notes, ask once whether the user wants them as PDF, Word, or both. Export details: [references/export.md](references/export.md).
+
+## Rules
+
+- **Academic integrity**: help the student understand, review and self-test. Do not write graded homework, lab reports or answers to a quiz or exam in progress. If the user pastes what looks like a live quiz, switch to guided hints and say why.
+- **Privacy**: material is processed only in the current environment. Scripts never use the network.
+- **Honesty**: when unsure, say so. Never present an inference as fact.
