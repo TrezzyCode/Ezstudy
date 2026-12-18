@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EzStudy · Comparison</title>
+<style>
+/* EzStudy design tokens and shared components (docs/DESIGN.md).
+   Inlined into every template by scripts/_common.py, so each page stays one file. */
+:root {
+  --bg: #ffffff; --surface: #f6f5f4; --text: rgba(0,0,0,.88); --muted: #615d59; --faint: #a39e98;
+  --line: rgba(0,0,0,.1); --accent: #0b6bcb; --accent-bg: #eef5fc;
+  --high: #b54708; --high-bg: #fdf1e7; --mid: #0b6bcb; --mid-bg: #eef5fc; --low: #615d59; --low-bg: #f1f0ee;
+  --ok: #2a7a4b; --ok-bg: #eaf6ef; --warn: #8a5a00; --warn-bg: #fff6dc; --radius: 8px;
+  --font: Inter, -apple-system, system-ui, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  --mono: "JetBrains Mono", "SF Mono", Menlo, Consolas, "Noto Sans Mono CJK SC", monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #191918; --surface: #252423; --text: #ebe9e6; --muted: #a8a29d; --faint: #75706b; --line: rgba(255,255,255,.12);
+  --accent: #62aef0; --accent-bg: #1d2a38; --high: #f0a868; --high-bg: #3a2a1d; --mid: #62aef0; --mid-bg: #1d2a38;
+  --low: #a8a29d; --low-bg: #2c2b29; --ok: #7fd1a1; --ok-bg: #1f3328; --warn: #f2cc6b; --warn-bg: #3a3220;
+}}
+:root[data-theme="dark"] {
+  --bg: #191918; --surface: #252423; --text: #ebe9e6; --muted: #a8a29d; --faint: #75706b; --line: rgba(255,255,255,.12);
+  --accent: #62aef0; --accent-bg: #1d2a38; --high: #f0a868; --high-bg: #3a2a1d; --mid: #62aef0; --mid-bg: #1d2a38;
+  --low: #a8a29d; --low-bg: #2c2b29; --ok: #7fd1a1; --ok-bg: #1f3328; --warn: #f2cc6b; --warn-bg: #3a3220;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.6 var(--font); }
+main { max-width: 920px; margin: 0 auto; padding: 32px 20px 64px; }
+h1 { font-size: 26px; line-height: 1.25; letter-spacing: -.4px; margin: 0 0 4px; }
+h2 { font-size: 19px; margin: 28px 0 10px; }
+.sub { color: var(--muted); font-size: 14px; margin: 0 0 16px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; align-items: center; }
+button { font: 500 13px/1 var(--font); color: var(--text); background: var(--surface); border: 1px solid var(--line);
+  border-radius: 6px; padding: 8px 12px; cursor: pointer; }
+button:disabled { opacity: .45; cursor: default; }
+button[aria-pressed="true"] { background: var(--accent-bg); color: var(--accent); border-color: var(--accent); }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.note { background: var(--warn-bg); color: var(--warn); border-radius: var(--radius); padding: 10px 14px; font-size: 13px; margin: 8px 0; }
+.badge { display: inline-block; border-radius: 999px; padding: 1px 8px; background: var(--low-bg); color: var(--low); font-size: 12px; font-weight: 600; }
+.badge.high { background: var(--high-bg); color: var(--high); } .badge.medium { background: var(--mid-bg); color: var(--mid); }
+.badge.supp { background: var(--warn-bg); color: var(--warn); }
+.cite { color: var(--muted); font-size: 12px; white-space: nowrap; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { border-bottom: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+th { font-weight: 600; color: var(--muted); background: var(--surface); }
+code, pre, .mono { font-family: var(--mono); font-size: 13px; }
+/* Code must show the characters as typed: no ligatures turning <= into ≤. */
+code, pre, .mono, .code, .src, .box, table.dp, table.trace { font-variant-ligatures: none !important; font-feature-settings: "liga" 0, "calt" 0 !important; }
+pre { background: var(--surface); border-radius: var(--radius); padding: 12px 14px; overflow-x: auto; margin: 0; }
+[contenteditable="true"] { outline: 1px dashed var(--faint); border-radius: 4px; }
+footer { margin-top: 32px; color: var(--faint); font-size: 12px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media print {
+  :root { --bg: #fff; --surface: #f7f6f5; }
+  .toolbar { display: none !important; } main { max-width: none; padding: 0; }
+  tr, .card { break-inside: avoid; }
+}
+
+table.cmp th:first-child, table.cmp td:first-child { width: 16%; font-weight: 600; }
+table.cmp td.cite-col { width: 1%; }
+table.cmp th:last-child { white-space: nowrap; }
+table.cmp tr.key td { background: var(--high-bg); }
+table.cmp tr.key td:first-child { box-shadow: inset 3px 0 0 var(--high); }
+table.cmp tr.supp td.cite-col .badge { white-space: nowrap; }
+.box { background: var(--surface); border-radius: var(--radius); padding: 12px 16px; margin-top: 16px; }
+.box h2 { font-size: 15px; margin: 0 0 6px; }
+.box ul { margin: 0; padding-left: 1.2em; }
+.wrap { overflow-x: auto; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title"></h1>
+  <p class="sub" id="subtitle"></p>
+  <div class="toolbar" role="toolbar">
+    <button type="button" id="keyonly" aria-pressed="false"></button>
+    <button type="button" id="edit" aria-pressed="false"></button>
+    <button type="button" id="theme"></button>
+    <button type="button" id="print"></button>
+  </div>
+  <div class="wrap"><table class="cmp" id="table"></table></div>
+  <div id="boxes"></div>
+  <footer id="footer"></footer>
+</main>
+<script id="ezstudy-data" type="application/json">{"title": "流量控制 vs 拥塞控制", "subtitle": "计算机网络 · 传输层（第 3 章）", "lang": "zh", "items": ["流量控制", "拥塞控制"], "rows": [{"aspect": "保护谁", "key": true, "values": ["接收方：别把接收方淹没", "网络：别把网络淹没"], "source": "p.2", "cite": "p.2", "is_supp": false}, {"aspect": "谁来定窗口", "key": true, "values": ["接收方通过 rwnd 告诉发送方", "发送方自己维护 cwnd"], "source": "p.2", "cite": "p.2", "is_supp": false}, {"aspect": "窗口变化", "values": ["随接收缓冲区剩余空间变化", "慢启动翻倍 → 超过 ssthresh 后每 RTT 加 1 MSS；超时或 3 个重复 ACK 时减小"], "source": "p.2", "cite": "p.2", "is_supp": false}, {"aspect": "最终能发多少", "values": ["发送窗口 = min(rwnd, cwnd)", "发送窗口 = min(rwnd, cwnd)"], "source": "p.2", "cite": "p.2", "is_supp": false}], "tell_apart": ["问「为了谁」：为了接收方是流量控制，为了网络是拥塞控制。", "问「窗口是谁的」：rwnd 是接收方报的，cwnd 是发送方自己估的。"], "pitfalls": ["两者经常被混为一谈（p.2 易错）。", "超时和 3 个重复 ACK 的处理不同：超时 cwnd 回到 1，重复 ACK 只减半（p.2）。"]}</script>
+<script>
+(function () {
+  "use strict";
+  var D = JSON.parse(document.getElementById("ezstudy-data").textContent);
+  var zh = D.lang !== "en";
+  document.documentElement.lang = zh ? "zh-CN" : "en";
+  var L = zh ? {aspect: "对比项", source: "来源", keyonly: "只看关键差异", edit: "编辑文字", theme: "深色 / 浅色", print: "打印 / 存 PDF",
+      tell: "一句话区分", pitfalls: "常见混淆", legend: "橙色行 = 最常考的区别。", footer: "由 EzStudy 生成。标「补充·待核实」的行不在你的材料里，请对照课本确认。"}
+    : {aspect: "Aspect", source: "Source", keyonly: "Key differences only", edit: "Edit text", theme: "Dark / light", print: "Print / save PDF",
+      tell: "Tell them apart", pitfalls: "Common mix-ups", legend: "Orange rows = the differences most often examined.",
+      footer: "Made by EzStudy. Rows marked 'Supplement · verify' are not in your material; check them against the textbook."};
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls;
+    if (text !== undefined && text !== null) e.textContent = String(text); return e; }
+  $("title").textContent = D.title || (D.items || []).join(" vs ");
+  var hasKey = (D.rows || []).some(function (r) { return r.key; });
+  $("subtitle").textContent = (D.subtitle ? D.subtitle + " " : "") + (hasKey ? L.legend : "");
+  ["keyonly", "edit", "theme", "print"].forEach(function (k) { $(k).textContent = L[k]; });
+  if (!hasKey) $("keyonly").hidden = true;
+  $("footer").textContent = L.footer;
+  var t = $("table"), head = el("tr");
+  head.appendChild(el("th", null, L.aspect));
+  D.items.forEach(function (i) { head.appendChild(el("th", null, i)); });
+  head.appendChild(el("th", null, L.source));
+  t.appendChild(head);
+  var editable = [];
+  D.rows.forEach(function (r) {
+    var tr = el("tr", (r.key ? "key" : "") + (r.is_supp ? " supp" : ""));
+    var a = el("td", null, r.aspect); tr.appendChild(a); editable.push(a);
+    r.values.forEach(function (v) { var td = el("td", null, v); tr.appendChild(td); editable.push(td); });
+    var c = el("td", "cite-col"); c.appendChild(el("span", r.is_supp ? "badge supp" : "cite", r.cite)); tr.appendChild(c);
+    t.appendChild(tr);
+  });
+  [["tell_apart", L.tell], ["pitfalls", L.pitfalls]].forEach(function (p) {
+    if (!D[p[0]] || !D[p[0]].length) return;
+    var b = el("div", "box"); b.appendChild(el("h2", null, p[1]));
+    var ul = el("ul"); D[p[0]].forEach(function (x) { var li = el("li", null, x); ul.appendChild(li); editable.push(li); });
+    b.appendChild(ul); $("boxes").appendChild(b);
+  });
+  $("keyonly").addEventListener("click", function () {
+    var on = this.getAttribute("aria-pressed") !== "true"; this.setAttribute("aria-pressed", String(on));
+    Array.prototype.forEach.call(t.querySelectorAll("tr"), function (tr, i) { if (i) tr.hidden = on && !tr.classList.contains("key"); });
+  });
+  $("edit").addEventListener("click", function () {
+    var on = this.getAttribute("aria-pressed") !== "true"; this.setAttribute("aria-pressed", String(on));
+    editable.forEach(function (e) { e.contentEditable = on ? "true" : "false"; });
+  });
+  $("theme").addEventListener("click", function () {
+    var root = document.documentElement, dark = root.dataset.theme ? root.dataset.theme === "dark"
+      : window.matchMedia("(prefers-color-scheme: dark)").matches;
+    root.dataset.theme = dark ? "light" : "dark";
+  });
+  $("print").addEventListener("click", function () { window.print(); });
+})();
+</script>
+</body>
+</html>

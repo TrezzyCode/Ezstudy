@@ -1,0 +1,353 @@
+{
+  "schema": "ezstudy.extraction/2",
+  "files": [
+    {
+      "id": "s1",
+      "name": "dsa-sorting-graphs.pdf",
+      "kind": "pdf",
+      "backend": "pdfplumber",
+      "page_count": 15,
+      "pages": [
+        {
+          "page": 1,
+          "title": "CS201 Data Structures · Weeks 6–",
+          "text": "7: Sorting and Graphs\n• Lecture notes written for the EzStudy project\n• Goal: choose and trace sorting and graph algorithms",
+          "notes": "",
+          "bold": [],
+          "exam_keywords": [],
+          "pictures": 0,
+          "chars": 130,
+          "unread": false,
+          "unread_reason": null,
+          "signals": {
+            "score": 0,
+            "hint": "low",
+            "reasons": []
+          }
+        },
+        {
+          "page": 2,
+          "title": "Why sorting matters",
+          "text": "• Many problems get easier on sorted data: binary search, duplicates,\nmerging\n• We compare algorithms by time, extra space and stability",
+          "notes": "",
+          "bold": [],
+          "exam_keywords": [],
+          "pictures": 0,
+          "chars": 132,
+          "unread": false,
+          "unread_reason": null,
+          "signals": {
+            "score": 0,
+            "hint": "low",
+            "reasons": []
+          }
+        },
+        {
+          "page": 3,
+          "title": "Insertion sort",
+          "text": "• Grow a sorted prefix; insert the next element by shifting larger ones right\n• Best case O(n) on sorted input, worst case O(n^2)\n• Stable and in-place\n• Midterm: you must trace insertion sort by hand",
+          "notes": "",
+          "bold": [],
+          "exam_keywords": [
+            "midterm"
+          ],
+          "pictures": 0,
+          "chars": 177,
+          "unread": false,
+          "unread_reason": null,
+          "signals": {
+            "score": 3,
+            "hint": "high",
+            "reasons": [
+              "exam words: midterm"
+            ]
+          }
+        },
+        {
+          "page": 4,
+          "title": "Merge sort",
+          "text": "• Divide and conquer: sort both halves, then merge\n• T(n) = 2T(n/2) + O(n) = O(n log n) in every case\n• Stable; needs O(n) extra space for merging",
+          "notes": "",
+          "bold": [
+            "O(n log n)"
+          ],
+          "exam_keywords": [],
+          "pictures": 0,
+          "chars": 126,
+          "unread": false,
+          "unread_reason": null,
+          "signals": {
+            "score": 1,
+            "hint": "medium",
+            "reasons": [
+              "terms repeated on 3+ pages: O(n log n)"
+            ]
+          }
+        },
+        {
+          "page": 5,
+          "title": "Quicksort",
+          "text": "• Partition around a pivot, then sort both sides\n• This course uses Lomuto partition: the last element is the pivot\n• Average O(n log n); worst O(n^2), e.g. already sorted input with a last-\nelement pivot\n• In-place but not stable\n• Exam: trace one partition step",
+          "notes": "",
+          "bold": [
+            "Lomuto",
+            "O(n log n)",
+            "stable"
+          ],
+          "exam_keywords": [
+            "exam"
+          ],
+          "pictures": 0,
+          "chars": 225,
+          "unread": false,
+          "unread_reason": null,
+          "signals": {
+            "score": 6,
+            "hint": "high",
+            "reasons": [
+              "exam words: exam",
+              "worked example or exercise",
+              "terms repeated on 3+ pages: O(n log n), stable"
+            ]
+          }
+        },
+        {
+          "page": 6,
+          "title": "Comparing sorting algorithms",
+          "text": "• Insertion: O(n) best, O(n^2) average and worst, stable\n• Merge: O(n log n) always, stable, O(n) extra space\n• Quick: O(n log n) average, O(n^2) worst, not stable\n• This comparison table is examined every year",
+          "notes": "",
+          "bold": [
+            "O(n log n)",
+            "stable"
+          ],
+          "exam_keywords": [
+            "exam"
+          ],
+          "pictures": 0,
+          "chars": 200,
+          "unread": false,
+          "unread_reason": null,
+          "signals": {
+            "score": 4,
+            "hint": "high",
+            "reasons": [
+              "exam words: exam",
+              "terms repeated on 3+ pages: O(n log n), stable"
+            ]
+          }
+        },
+        {
+          "page": 7,
+          "title": "Lower bound for comparison sorts",
+          "text": "• Any comparison sort needs Ω(n log n) comparisons in the worst case\n• Proof idea: a decision tree with n! leaves has height at least log2(n!)",
+          "notes": "",
+          "bold": [],
+          "exam_keywords": [],
+          "pictures": 0,
+          "chars": 144,
+          "unread": false,
+          "unread_reason": null,
+          "signals": {
+            "score": 0,
+            "hint": "low",
+            "reasons": []
+          }
+        },
+        {
+          "page": 8,
+          "title": "Graph representations",
+          "text": "• Adjacency matrix: O(V^2) space, O(1) edge lookup\n• Adjacency list: O(V + E) space, good for sparse graphs",
+          "notes": "",
+          "bold": [],
+          "exam_keywords": [],
+          "pictures": 0,
+          "chars": 109,
+          "unread": false,
+          "unread_reason": null,
+          "signals": {
+            "score": 0,
+            "hint": "low",
+            "reasons": []
+          }
+        },
+        {
+          "page": 9,
+          "title": "Breadth-first search (BFS)",
+          "text": "• Uses a queue; visits vertices in order of distance from the source\n• Finds shortest paths in unweighted graphs\n• Running time O(V + E) with adjacency lists",
+          "notes": "",
+          "bold": [],
+          "exam_keywords": [],
+          "pictures": 0,
+          "chars": 153,
+          "unread": false,
+          "unread_reason": null,
+          "signals": {
+            "score": 0,
+            "hint": "low",
+            "reasons": []
+          }
+        },
+        {
+          "page": 10,
+          "title": "Depth-first search (DFS)",
+          "text": "• Uses recursion (or a stack); goes deep before backtracking\n• Records discovery and finish times\n• Running time O(V + E)\n• In exams, visit neighbours in alphabetical order unless told otherwise",
+          "notes": "",
+          "bold": [],
+          "exam_keywords": [
+            "exam"
+          ],
+          "pictures": 0,
+          "chars": 184,
+          "unread": false,
+          "unread_reason": null,
+          "signals": {
+            "score": 3,
+            "hint": "high",
+            "reasons": [
+              "exam words: exam"
+            ]
+          }
+        },
+        {
+          "page": 11,
+          "title": "Topological sort",
+          "text": "• Only for directed acyclic graphs (DAGs)\n• Order vertices by decreasing DFS finish time\n• Alternative: Kahn's algorithm repeatedly removes vertices with in-degree\n0",
+          "notes": "",
+          "bold": [
+            "DFS"
+          ],
+          "exam_keywords": [],
+          "pictures": 0,
+          "chars": 156,
+          "unread": false,
+          "unread_reason": null,
+          "signals": {
+            "score": 1,
+            "hint": "medium",
+            "reasons": [
+              "bold text"
+            ]
+          }
+        },
+        {
+          "page": 12,
+          "title": "Dijkstra's algorithm",
+          "text": "• Single-source shortest paths with non-negative edge weights\n• Repeatedly settle the unsettled vertex with the smallest distance, then\nrelax its edges\n• O((V + E) log V) with a binary heap\n• Final exam: run Dijkstra by hand and show the distance table",
+          "notes": "",
+          "bold": [
+            "Dijkstra",
+            "non-negative"
+          ],
+          "exam_keywords": [
+            "exam",
+            "final"
+          ],
+          "pictures": 0,
+          "chars": 228,
+          "unread": false,
+          "unread_reason": null,
+          "signals": {
+            "score": 4,
+            "hint": "high",
+            "reasons": [
+              "exam words: exam, final",
+              "terms repeated on 3+ pages: Dijkstra"
+            ]
+          }
+        },
+        {
+          "page": 13,
+          "title": "Worked example: Dijkstra",
+          "text": "• Edges: A-B 4, A-C 1, C-B 2, B-D 1, C-D 5, D-E 3 (undirected)\n• Source A\n• Settle order: A(0), C(1), B(3), D(4), E(7)",
+          "notes": "",
+          "bold": [],
+          "exam_keywords": [],
+          "pictures": 0,
+          "chars": 115,
+          "unread": false,
+          "unread_reason": null,
+          "signals": {
+            "score": 2,
+            "hint": "medium",
+            "reasons": [
+              "worked example or exercise"
+            ]
+          }
+        },
+        {
+          "page": 14,
+          "title": "Common mistakes",
+          "text": "• Forgetting that Dijkstra fails with negative weights\n• Using a stack instead of a queue for BFS\n• Calling quicksort stable",
+          "notes": "",
+          "bold": [
+            "BFS",
+            "Dijkstra",
+            "stable"
+          ],
+          "exam_keywords": [
+            "common mistake"
+          ],
+          "pictures": 0,
+          "chars": 117,
+          "unread": false,
+          "unread_reason": null,
+          "signals": {
+            "score": 4,
+            "hint": "high",
+            "reasons": [
+              "exam words: common mistake",
+              "terms repeated on 3+ pages: Dijkstra, stable"
+            ]
+          }
+        },
+        {
+          "page": 15,
+          "title": "Summary",
+          "text": "• Know the complexity table for the three sorts\n• Trace insertion sort and one quicksort partition\n• Give BFS and DFS orders\n• Run Dijkstra and fill the distance table",
+          "notes": "",
+          "bold": [
+            "BFS",
+            "DFS",
+            "Dijkstra"
+          ],
+          "exam_keywords": [],
+          "pictures": 0,
+          "chars": 144,
+          "unread": false,
+          "unread_reason": null,
+          "signals": {
+            "score": 2,
+            "hint": "medium",
+            "reasons": [
+              "summary or review slide",
+              "terms repeated on 3+ pages: Dijkstra"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "repeated_terms": [
+    {
+      "term": "Dijkstra",
+      "pages": 3
+    },
+    {
+      "term": "O(n log n)",
+      "pages": 3
+    },
+    {
+      "term": "stable",
+      "pages": 3
+    },
+    {
+      "term": "BFS",
+      "pages": 2
+    },
+    {
+      "term": "DFS",
+      "pages": 2
+    }
+  ]
+}

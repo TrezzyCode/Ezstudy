@@ -10,6 +10,9 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - `SECURITY.md` and `docs/INTEGRITY.md`.
 - Test fixtures: an English DSA lecture PDF (15 pages) and Chinese TCP notes.
 
+- Examples: `examples/dsa-cram` (English PDF, exam cram) and `examples/net-quickstart` (Chinese notes, quick start), each with input, conversation, outputs and screenshots; `examples/os-scheduling` now documented as the long-term example with a conversation and screenshots.
+- README rewritten in English with `README.zh-CN.md`; demo GIF, logo and 1280×640 social preview (`docs/brand/`, with design notes and the recording script).
+
 ### Fixed (found by the evals, see `evals/REPORT.md`)
 - English exam keywords matched inside other words ("exam" in "example").
 - Cram plans could keep a point but silently drop its prerequisite; missing prerequisites are now named in the row.
@@ -18,6 +21,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - English plans used Chinese punctuation in several places; supplement marker casing was inconsistent.
 - `SKILL.md` conflicted with `modes.md` about the overview for quick start, and did not say whether to wait for diagnosis answers.
 - The PDF export message suggested an online Mermaid renderer.
+- Comparison tables: the "Source" header wrapped one character per line in Chinese.
 
 ### Student trial
 - _Pending._ A trial with 2–3 students using their own course material will be recorded here: who (course and year only, no names), which route, what helped, what confused them, and what was changed.

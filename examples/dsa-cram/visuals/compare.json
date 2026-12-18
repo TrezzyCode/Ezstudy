@@ -1,0 +1,22 @@
+{
+  "title": "Insertion vs merge vs quick sort",
+  "subtitle": "CS201 · Sorting (p.3–6)",
+  "lang": "en",
+  "items": ["Insertion sort", "Merge sort", "Quicksort (Lomuto)"],
+  "rows": [
+    {"aspect": "Idea", "values": ["Grow a sorted prefix, shift larger elements right", "Sort both halves, then merge", "Partition around the last element, then sort both sides"], "source": "p.3, p.4, p.5"},
+    {"aspect": "Best", "key": true, "values": ["O(n), already sorted", "O(n log n)", "O(n log n)"], "source": "p.6 (quick: supplement)"},
+    {"aspect": "Average", "key": true, "values": ["O(n^2)", "O(n log n)", "O(n log n)"], "source": "p.6"},
+    {"aspect": "Worst", "key": true, "values": ["O(n^2)", "O(n log n)", "O(n^2), e.g. sorted input with a last-element pivot"], "source": "p.5, p.6"},
+    {"aspect": "Stable?", "key": true, "values": ["Yes", "Yes", "No"], "source": "p.6, p.14"},
+    {"aspect": "Extra space", "values": ["In-place", "O(n) for merging", "In-place"], "source": "p.3, p.4, p.5"}
+  ],
+  "tell_apart": [
+    "Only merge sort is O(n log n) in every case; only quicksort is not stable.",
+    "Insertion sort is the one that gets faster on nearly sorted input."
+  ],
+  "pitfalls": [
+    "Calling quicksort stable (p.14).",
+    "Forgetting quicksort's O(n^2) worst case on already sorted input with a last-element pivot (p.5)."
+  ]
+}

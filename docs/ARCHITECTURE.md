@@ -36,10 +36,12 @@ Ezstudy/                         # GitHub 仓库
 │     ├─ base.css                # 共用设计变量与组件，脚本内联进每个页面
 │     └─ knowledge-map / algo-steps / code-trace / compare / cheatsheet .html
 ├─ docs/                         # ARCHITECTURE、DESIGN、PROGRESS、INTEGRITY
-├─ examples/                     # 完整示例（输入 → 输出）
+│  ├─ brand/                     # logo、社交分享图、演示 GIF 的源文件与录制脚本
+│  └─ images/                    # README 用的演示 GIF
+├─ examples/                     # 完整示例：dsa-cram（临考）、os-scheduling（长期）、net-quickstart（快速上手）、templates
 ├─ tests/                        # 单元测试与自编测试课件
 ├─ evals/                        # 评测集：evals.json、check.py、每轮运行记录、REPORT.md
-└─ README.md  LICENSE  SECURITY.md  CHANGELOG.md
+└─ README.md  README.zh-CN.md  LICENSE  SECURITY.md  CHANGELOG.md
 ```
 
 **与原计划的差异**：原计划把 SKILL.md 放在仓库根目录。改为 `skills/ezstudy/`，原因是 Skill 被上传或安装时会带上整个文件夹，examples、tests、docs 放进去只会增加体积和误读风险；`npx skills add TrezzyCode/Ezstudy` 会自动在 `skills/` 下找到它。`templates/` 按 [Agent Skills 规范](https://agentskills.io/specification) 改放在 `assets/templates/`。
