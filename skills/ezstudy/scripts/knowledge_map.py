@@ -182,7 +182,7 @@ def mermaid_full(tree: dict, chapters: list[dict] | None = None) -> str:
     the hierarchy is shown by containment and the arrows carry one meaning.
     """
     zh = str(tree.get("language", "zh")).startswith("zh")
-    supp_word = "补充·待核实" if zh else "supplement · verify"
+    supp_word = "补充·待核实" if zh else "Supplement · verify"
     multi = len(tree.get("source_files", [])) > 1
     chapters = chapters or tree["chapters"]
     nested = len(chapters) > 1

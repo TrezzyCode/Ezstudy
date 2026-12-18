@@ -6,7 +6,7 @@
   study_sheets.py cheatsheet --tree knowledge-tree.json [--levels high,medium] [--draft-out sheet.json] ...
 
 Every row or item needs a source ("p.3", or tree-style "sources"), or "supplement": true,
-which is printed as "supplement · verify". Input formats: references/visual-templates.md.
+which is printed as "Supplement · verify". Input formats: references/visual-templates.md.
 Standard library only.
 """
 from __future__ import annotations

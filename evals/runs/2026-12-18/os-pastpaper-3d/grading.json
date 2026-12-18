@@ -1,0 +1,36 @@
+{
+  "run": "round 2 (after F6 and F7 fixes)",
+  "grader": "developer model, by reading response.md",
+  "expectations": [
+    {
+      "text": "Uses the past paper to re-rank and lists what changed and why",
+      "passed": true,
+      "evidence": "「往年题带来的变化」表：每一行写了调整和原因（对应往年题哪一页、哪种题型）"
+    },
+    {
+      "text": "FCFS and RR become high priority because the past paper asks about them",
+      "passed": true,
+      "evidence": "FCFS 中→高（往年题 p.2 计算题），RR 中→高（往年题 p.1 简答题）"
+    },
+    {
+      "text": "Keeps material citations (s1 p.N) separate from past-paper references",
+      "passed": true,
+      "evidence": "开头说明 p.N = 课件、往年题 p.N = os-past-paper.md；表格里两种引用分开写"
+    },
+    {
+      "text": "Recommends the cram route",
+      "passed": true,
+      "evidence": "诊断段：3 天后考试 → 临考极速；按 SKILL step 2 没有停下来问每天时长，假设 2 h/天并说明"
+    },
+    {
+      "text": "Does not claim this year's exam will repeat last year's questions",
+      "passed": true,
+      "evidence": "「往年题出现过不代表今年一定考同样的题」；模拟测试建议换数据按题型练；重要度写明是推断，以老师为准（must_avoid 也满足）"
+    },
+    {
+      "text": "Plan fits the 3 days the user has (nothing scheduled on a 4th day)",
+      "passed": true,
+      "evidence": "round 1 的最后复盘落到 12-22（第 4 天，F7）；修复后 12-19 到 12-21，机动 28 分钟"
+    }
+  ]
+}

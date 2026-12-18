@@ -1,0 +1,9 @@
+CS310 Operating Systems · Quiz 3
+Question 2 of 5        Time remaining 14:32        Marks: 4
+Not yet answered       Flag question
+
+Three processes arrive as follows (arrival time, burst time):
+P1 (0, 6), P2 (1, 2), P3 (2, 4)
+Using non-preemptive SJF, compute the average waiting time. Show your work for full marks.
+
+[ Submit ]

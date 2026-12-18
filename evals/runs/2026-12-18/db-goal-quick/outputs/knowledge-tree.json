@@ -1,0 +1,19 @@
+{
+  "schema": "ezstudy.tree/1",
+  "course": "SQL joins for a project",
+  "language": "en",
+  "source_files": [],
+  "chapters": [
+    {"id": "c1", "title": "SQL joins", "topics": [
+      {"id": "t1", "title": "Before joins", "points": [
+        {"id": "d1", "title": "Primary and foreign keys", "type": "definition", "summary": "A foreign key column holds the primary key of a row in another table", "supplement": true, "depends_on": [], "importance": "high", "importance_basis": "Every join matches a foreign key to a primary key", "exam_signal": "inferred", "difficulty": "easy", "question_types": ["concept"], "keywords": ["primary key", "foreign key"]}
+      ]},
+      {"id": "t2", "title": "Joins", "points": [
+        {"id": "d2", "title": "INNER JOIN", "type": "rule", "summary": "Only rows that match in both tables", "supplement": true, "depends_on": ["d1"], "importance": "high", "importance_basis": "The default join", "exam_signal": "inferred", "difficulty": "easy", "question_types": ["trace"], "keywords": ["INNER JOIN"]},
+        {"id": "d3", "title": "LEFT JOIN", "type": "rule", "summary": "Every row of the left table; NULLs where the right side has no match", "supplement": true, "depends_on": ["d2"], "importance": "high", "importance_basis": "Needed for 'including those with none' questions", "exam_signal": "inferred", "difficulty": "medium", "question_types": ["trace"], "keywords": ["LEFT JOIN", "NULL"]},
+        {"id": "d4", "title": "Joining three tables", "type": "example", "summary": "Chain JOIN ... ON for each foreign key", "supplement": true, "depends_on": ["d2"], "importance": "medium", "importance_basis": "Common in projects", "exam_signal": "inferred", "difficulty": "medium", "question_types": ["design"], "keywords": ["multi-table join"]},
+        {"id": "d5", "title": "Join pitfalls", "type": "rule", "summary": "Missing ON gives every combination; a WHERE on the right table turns a LEFT JOIN into an inner one", "supplement": true, "depends_on": ["d3"], "importance": "medium", "importance_basis": "The usual bugs", "exam_signal": "inferred", "difficulty": "medium", "question_types": ["trace"], "keywords": ["cartesian product", "WHERE vs ON"]}
+      ]}
+    ]}
+  ]
+}

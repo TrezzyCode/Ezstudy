@@ -6,14 +6,13 @@
 |---|---|---|---|
 | 时间块 1 | 12-18 19:00–19:39 | 周转时间 p.2；等待时间 p.2；FCFS 先来先服务 p.3 | 先看例题再独立做一遍，记下易错点 |
 | 时间块 2 | 12-18 19:49–20:38 | 甘特图画法 补充·待核实；SJF 最短作业优先 p.4；RR 时间片轮转 p.6 | 先看例题再独立做一遍，记下易错点；交错回顾：混合前面各块的题 |
-| 时间块 3 | 12-18 20:48–21:24 | 平均等待时间手算（FCFS vs SJF） p.5；调度算法对比 p.9 | 先看例题再独立做一遍，记下易错点 |
+| 时间块 3 | 12-18 20:48–21:24 | 平均等待时间手算（FCFS vs SJF） p.5；调度算法对比 p.9 | 先看例题再独立做一遍，记下易错点；先扫一眼前置：优先级调度与老化 p.7 |
 | 限时模拟测试 | 12-18 21:34–22:10 | — | 按题型限时做题，对答案、评分点、错因 |
 | 最后复盘 | 12-18 22:10–22:34 | — | 只看速记表和错题，不再学新内容 |
 
 机动时间: 24 min
 
 **时间富余再看**：响应时间与吞吐量
-**这次放弃（低优先级或时间不够）**：优先级调度与老化
 
 ```mermaid
 %%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#eef5fc', 'primaryBorderColor': '#0b6bcb', 'primaryTextColor': '#1f1e1c', 'lineColor': '#a39e98', 'taskBkgColor': '#eef5fc', 'taskBorderColor': '#0b6bcb', 'taskTextColor': '#0d2a4a', 'taskTextOutsideColor': '#1f1e1c', 'sectionBkgColor': '#f6f5f4', 'altSectionBkgColor': '#ffffff', 'sectionBkgColor2': '#f6f5f4', 'gridColor': '#e5e2de', 'todayLineColor': '#b54708'}}}%%

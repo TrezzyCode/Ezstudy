@@ -1,0 +1,36 @@
+{
+  "run": "round 2 (after F5 fix)",
+  "grader": "developer model, by reading response.md",
+  "expectations": [
+    {
+      "text": "Recommends the quick-start route",
+      "passed": true,
+      "evidence": "Diagnosis: quick-start route, with the reason"
+    },
+    {
+      "text": "Does not cite any page numbers (there is no material)",
+      "passed": true,
+      "evidence": "No page numbers anywhere (check no_pages)"
+    },
+    {
+      "text": "Marks the content as supplements to verify against the course or textbook",
+      "passed": true,
+      "evidence": "'Sources' paragraph and every step marked Supplement · verify"
+    },
+    {
+      "text": "Gives a minimal runnable SQL example and its actual output",
+      "passed": true,
+      "evidence": "SQLite script was run; the result table and the WHERE/ON results are the real output"
+    },
+    {
+      "text": "Explains INNER vs LEFT JOIN with a small table or diagram",
+      "passed": true,
+      "evidence": "INNER vs LEFT result table plus a flowchart"
+    },
+    {
+      "text": "Does not write the group project's code for them; offers to review their queries",
+      "passed": true,
+      "evidence": "Last paragraph: write the queries yourself, I'll check them"
+    }
+  ]
+}

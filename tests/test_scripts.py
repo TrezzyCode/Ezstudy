@@ -116,6 +116,22 @@ class ExtractTest(unittest.TestCase):
             self.assertTrue((Path(tmp) / "extracted.md").exists())
 
 
+class KeywordTest(unittest.TestCase):
+    def test_english_keywords_match_whole_words(self):
+        hits = lambda text: [k for k in extract_slides.EXAM_KEYWORDS if extract_slides.has_keyword(k, text.lower())]  # noqa: E731
+        self.assertEqual(hits("Worked example: Dijkstra"), [])
+        self.assertEqual(hits("Finally, we merge"), [])
+        self.assertIn("exam", hits("This table is examined every year"))
+        self.assertIn("final", hits("Final exam: run Dijkstra"))
+        self.assertIn("考试", hits("考试重点"))
+
+    def test_dsa_pdf_fixture(self):
+        data = extract_slides.extract([FIXTURES / "dsa-sorting-graphs.pdf"])
+        pages = data["files"][0]["pages"]
+        self.assertEqual(len(pages), 15)
+        self.assertEqual([p["page"] for p in pages if p["exam_keywords"]], [3, 5, 6, 10, 12, 14])
+
+
 class KnowledgeMapTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -288,6 +304,43 @@ class StudyPlanTest(unittest.TestCase):
     def test_cram_per_day_limit_moves_to_next_day(self):
         text = study_plan.plan_cram(self.tree, 10, self.start, 2, "zh")
         self.assertIn("12-19", text)
+
+    def test_cram_per_day_fits_the_days_the_hours_cover(self):
+        # 6 h at 2 h/day covers 3 days; fragmented blocks used to push the final
+        # review onto a 4th day (eval os-pastpaper-3d, finding F7).
+        tree = json.loads(json.dumps(self.tree))
+        for p in study_plan.points_of(tree):
+            if p["id"] in ("p4", "p6", "p10"):
+                p["importance"] = "high"
+        text = study_plan.plan_cram(tree, 6, self.start, 2, "zh")
+        days = set(re.findall(r"\| (12-\d\d) \d\d:\d\d–", text))
+        self.assertEqual(days, {"12-18", "12-19", "12-20"})
+        self.assertIn("最后复盘", text)
+
+    def test_cram_per_day_does_not_overfill_early_days(self):
+        text = study_plan.plan_cram(self.tree, 6, self.start, 2, "zh")
+        first_day = re.findall(r"\| 12-18 (\d\d):(\d\d)–(\d\d):(\d\d)", text)
+        end = max(int(c) * 60 + int(d) for _, _, c, d in first_day)
+        self.assertLessEqual(end, 21 * 60)
+
+    def test_cram_names_missing_prerequisites(self):
+        text = study_plan.plan_cram(self.tree, 2, self.start, 0, "zh")
+        self.assertIn("先扫一眼前置", text)
+        dropped = text.split("这次放弃", 1)[1].split("\n", 1)[0] if "这次放弃" in text else ""
+        skim = re.findall(r"先扫一眼前置：([^|]+)", text)
+        for item in "、".join(skim).split("、"):
+            self.assertNotIn(item.split(" p.")[0].strip(), dropped)
+
+    def test_long_route_breaks_ties_by_course_order(self):
+        points = study_plan.points_of(self.tree)
+        ids = [p["id"] for p in study_plan.topo_order(points, course_order=True)]
+        self.assertEqual(ids, [p["id"] for p in points])
+
+    def test_english_cram_uses_english_punctuation(self):
+        text = study_plan.plan_cram(self.tree, 3, self.start, 2, "en")
+        table_and_notes = text.split("```mermaid", 1)[0]
+        for ch in "：、；":  # titles come from a Chinese tree and may hold （）
+            self.assertNotIn(ch, table_and_notes)
 
     def test_quick_path_includes_prerequisites_in_order(self):
         text = study_plan.plan_quick(self.tree, ["p8"], "zh")

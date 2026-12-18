@@ -19,6 +19,7 @@ Ezstudy/                         # GitHub 仓库
 │  │  ├─ pedagogy.md             # 学习方法的证据与出处（检索练习、间隔、交错）
 │  │  ├─ visual-templates.md     # 6 种可视化模板：何时用、命令、输入格式、约定
 │  │  ├─ cs-topics/              # 6 个学科：常考内容、题型、推荐模板
+│  │  ├─ quality-and-integrity.md # 质量规则、输出长度、学术诚信、识别进行中的测验、隐私
 │  │  ├─ no-script-fallback.md   # 不能运行脚本时的流程
 │  │  └─ export.md               # PDF / Word 导出
 │  ├─ scripts/
@@ -34,11 +35,11 @@ Ezstudy/                         # GitHub 仓库
 │  └─ assets/templates/
 │     ├─ base.css                # 共用设计变量与组件，脚本内联进每个页面
 │     └─ knowledge-map / algo-steps / code-trace / compare / cheatsheet .html
-├─ docs/                         # ARCHITECTURE、DESIGN、PROGRESS
+├─ docs/                         # ARCHITECTURE、DESIGN、PROGRESS、INTEGRITY
 ├─ examples/                     # 完整示例（输入 → 输出）
 ├─ tests/                        # 单元测试与自编测试课件
-├─ evals/                        # 评测集（阶段 6）
-└─ README.md  LICENSE
+├─ evals/                        # 评测集：evals.json、check.py、每轮运行记录、REPORT.md
+└─ README.md  LICENSE  SECURITY.md  CHANGELOG.md
 ```
 
 **与原计划的差异**：原计划把 SKILL.md 放在仓库根目录。改为 `skills/ezstudy/`，原因是 Skill 被上传或安装时会带上整个文件夹，examples、tests、docs 放进去只会增加体积和误读风险；`npx skills add TrezzyCode/Ezstudy` 会自动在 `skills/` 下找到它。`templates/` 按 [Agent Skills 规范](https://agentskills.io/specification) 改放在 `assets/templates/`。
@@ -75,6 +76,8 @@ flowchart TB
 | 脚本给每页打「考点信号」分，但只作提示；最终重要度由模型按知识点判断并写明依据 | 一页可能有一个重点和几个次要点，按页打分不能直接当结论 |
 | 读不到的页渲染成 PNG 让模型看图，装了 Tesseract 时顺便 OCR | 多模态模型本身就是最好的 OCR；不能看图时明确列出页码，不猜 |
 | 往年题按知识点标题与 `keywords` 匹配，命中即升为高并记为 `explicit`，列出每一处变化 | 用户补充的信息优先；变化必须可追溯。按词匹配会漏掉不点名的题，SKILL 要求模型再人工核对 |
+| 评测分两层：`check.py` 做机械检查（页码存在、长度、关键词、Mermaid 能渲染、答案没泄露），其余期望人工逐条评分并写依据 | 能用脚本判断的不靠人眼；判断不了的（路线是否合理、语气）留证据，方便复核 |
+| 学术诚信写进 SKILL.md 规则，而不是只放在 README | 模型只读 SKILL.md；识别进行中测验的信号（倒计时、第 N 题、提交按钮）列成清单，避免凭感觉 |
 | SKILL.md 用英文，触发词中英双语，输出跟随用户语言 | 英文指令对各模型最稳定，也方便进入英文合集 |
 
 ## 环境兼容

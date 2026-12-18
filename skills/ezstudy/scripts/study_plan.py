@@ -39,7 +39,7 @@ MOCK_SHARE, REVIEW_SHARE, BUFFER_SHARE = 0.15, 0.10, 0.10
 BLOCK_MINUTES, BREAK_MINUTES = 50, 10
 
 T = {
-    "zh": {"cram": "临考时间块", "quick": "快速上手路径", "long": "长期学习计划", "block": "时间块",
+    "zh": {"cram": "临考时间块", "quick": "快速上手路径", "long": "长期学习计划", "block": "时间块", "skim": "先扫一眼前置：",
            "time": "时间", "content": "内容", "do": "做法", "break": "休息", "mock": "限时模拟测试",
            "review": "最后复盘", "buffer": "机动时间", "spare": "时间富余再看",
            "dropped": "这次放弃（低优先级或时间不够）", "learn": "学习并自测", "mixed": "交错回顾：混合前面各块的题",
@@ -51,7 +51,7 @@ T = {
            "act_quick": "看懂到能用为止，跑通一个最小例子",
            "second": "第二轮", "act_second": "打乱顺序自测全部高重要度知识点，错的回原页再看",
            "note": "> 这是按材料信号排出的计划，不保证押中考点；时间不够时先砍低优先级，不要每块都只做一半。"},
-    "en": {"cram": "Cram time blocks", "quick": "Quick-start path", "long": "Long-term plan", "block": "Block",
+    "en": {"skim": "Skim the prerequisites first: ", "cram": "Cram time blocks", "quick": "Quick-start path", "long": "Long-term plan", "block": "Block",
            "time": "Time", "content": "Content", "do": "How", "break": "Break", "mock": "Timed mock test",
            "review": "Final review", "buffer": "Buffer", "spare": "If time is left",
            "dropped": "Skipped this time (low priority or no time)", "learn": "Learn and self-test", "mixed": "Interleaved recall: mixed questions from earlier blocks",
@@ -82,8 +82,9 @@ def cram_order(points: list[dict]) -> list[dict]:
     return sorted(points, key=lambda p: (RANK[p["importance"]], DIFF.get(p.get("difficulty"), 1)))
 
 
-def topo_order(points: list[dict], keep: set[str] | None = None) -> list[dict]:
-    """Dependency order (prerequisites first); ties broken by cram order."""
+def topo_order(points: list[dict], keep: set[str] | None = None, course_order: bool = False) -> list[dict]:
+    """Dependency order (prerequisites first). Ties are broken by cram order, or by the
+    order of the material when course_order is set (the long-term route follows the course)."""
     by_id = {p["id"]: p for p in points}
     keep = keep or set(by_id)
     indeg = {pid: 0 for pid in keep}
@@ -91,7 +92,7 @@ def topo_order(points: list[dict], keep: set[str] | None = None) -> list[dict]:
         for d in by_id[pid].get("depends_on") or []:
             if d in keep:
                 indeg[pid] += 1
-    rank = {p["id"]: i for i, p in enumerate(cram_order(points))}
+    rank = {p["id"]: i for i, p in enumerate(points if course_order else cram_order(points))}
     ready = sorted([pid for pid, n in indeg.items() if n == 0], key=rank.get)
     out = []
     while ready:
@@ -108,7 +109,7 @@ def topo_order(points: list[dict], keep: set[str] | None = None) -> list[dict]:
 
 def _cite(p: dict, lang: str = "zh") -> str:
     if p.get("supplement"):
-        return "补充·待核实" if lang == "zh" else "supplement · verify"
+        return "补充·待核实" if lang == "zh" else "Supplement · verify"
     return "; ".join("p." + ",".join(map(str, s.get("pages") or [])) for s in p.get("sources") or [])
 
 
@@ -129,7 +130,9 @@ def _gantt(title: str, rows: list[tuple[str, str, dt.datetime, int]], fmt: str =
         if sec != section:
             lines.append(f"  section {sec}")
             section = sec
-        label = label.replace(":", "：").replace("#", "").replace(";", "，")
+        # ':' '#' ';' break Mermaid gantt task names.
+        cjk = any("\u4e00" <= ch <= "\u9fff" for ch in label)
+        label = label.replace(":", "：" if cjk else " -").replace("#", "").replace(";", "，" if cjk else ",")
         stamp = start.strftime("%Y-%m-%d %H:%M" if "HH" in fmt else "%Y-%m-%d")
         dur = f"{minutes}m" if "HH" in fmt else f"{max(1, round(minutes / 1440))}d"
         lines.append(f"  {label} :t{i}, {stamp}, {dur}")
@@ -173,12 +176,15 @@ def plan_cram(tree: dict, hours: float, start: dt.datetime, per_day: float, lang
             dropped.append(p)
     spare = []
     for p in lows:
-        if study - used >= MIN_POINT_MINUTES:
+        if not dropped and study - used >= MIN_POINT_MINUTES:
             chosen.append((p, MIN_POINT_MINUTES))
             used += MIN_POINT_MINUTES
         else:
             spare.append(p)
 
+    chosen_ids = {p["id"] for p, _ in chosen}
+    by_id = {p["id"]: p for p in ordered}
+    skimmed: set[str] = set()
     # Pack the points into blocks, ending every second block with interleaved recall.
     blocks: list[list[tuple[dict, int]]] = [[]]
     room = BLOCK_MINUTES
@@ -191,17 +197,46 @@ def plan_cram(tree: dict, hours: float, start: dt.datetime, per_day: float, lang
     rows, table = [], []
     clock = start
     day_used, day_start = 0, start
+    # Days the hours were meant to cover (6 h at 2 h/day = 3 days). A slot that
+    # would push the plan past the last of them stays on the current day when
+    # the buffer can absorb the overrun: the buffer exists for exactly this.
+    slack = int(total * BUFFER_SHARE)
+    max_days = math.ceil(total / (per_day * 60)) if per_day else 1
+    day_index = 0
+
+    def place(m: int) -> None:
+        nonlocal clock, day_used, day_start, slack, day_index
+        if not per_day:
+            return
+        over = int(day_used + m - per_day * 60)
+        if over <= 0:
+            return
+        if day_index + 1 >= max_days and over <= slack:
+            slack -= over
+            return
+        day_index += 1
+        day_start = day_start + dt.timedelta(days=1)
+        clock, day_used = day_start, 0
+
     for i, block in enumerate(blocks, start=1):
         minutes = sum(m for _, m in block)
-        if per_day and day_used + minutes > per_day * 60:
-            day_start = day_start + dt.timedelta(days=1)
-            clock, day_used = day_start, 0
+        place(minutes)
         names = "、".join(p["title"] for p, _ in block) if lang == "zh" else ", ".join(p["title"] for p, _ in block)
         hard = any(p.get("difficulty") == "hard" or p["type"] in ("algorithm", "example", "code") for p, _ in block)
         how = L["act_hard"] if hard else L["act_learn"]
         if i % 2 == 0:
             how += "；" + L["mixed"] if lang == "zh" else "; " + L["mixed"]
-        cites = "；".join(f"{p['title']} {_cite(p, lang)}" for p, _ in block)
+        # Prerequisites that are not in the plan: name them so the gap is visible.
+        missing = []
+        for p, _ in block:
+            for d in p.get("depends_on") or []:
+                if d not in chosen_ids and d in by_id and by_id[d] not in missing:
+                    missing.append(by_id[d])
+        skimmed.update(d["id"] for d in missing)
+        if missing:
+            sep = "、" if lang == "zh" else ", "
+            how += ("；" if lang == "zh" else "; ") + L["skim"] + sep.join(f"{d['title']} {_cite(d, lang)}" for d in missing)
+        cites = ("；" if lang == "zh" else "; ").join(f"{p['title']} {_cite(p, lang)}" for p, _ in block)
         table.append((f"{L['block']} {i}", clock, minutes, names, how, cites))
         rows.append((L["learn"], f"{L['block']} {i}", clock, minutes))
         clock += dt.timedelta(minutes=minutes + BREAK_MINUTES)
@@ -209,17 +244,19 @@ def plan_cram(tree: dict, hours: float, start: dt.datetime, per_day: float, lang
     # Time left after every point: a second, interleaved pass over the high points.
     spare_minutes = study - used
     if spare_minutes >= 20:
-        if per_day and day_used + spare_minutes > per_day * 60:
-            day_start = day_start + dt.timedelta(days=1)
-            clock, day_used = day_start, 0
+        place(spare_minutes)
         table.append((L["second"], clock, spare_minutes, "", L["act_second"], ""))
         rows.append((L["learn"], L["second"], clock, spare_minutes))
         clock += dt.timedelta(minutes=spare_minutes + BREAK_MINUTES)
+        day_used += spare_minutes + BREAK_MINUTES
     for label, share, how in ((L["mock"], MOCK_SHARE, L["act_mock"]), (L["review"], REVIEW_SHARE, L["act_review"])):
         m = int(total * share)
+        # The mock test and the final review respect the daily limit too.
+        place(m)
         table.append((label, clock, m, "", how, ""))
         rows.append((label, label, clock, m))
         clock += dt.timedelta(minutes=m)
+        day_used += m
 
     out = [f"# {L['cram']} · {tree['course']}", "", L["note"], "",
            f"| {L['block']} | {L['time']} | {L['content']} | {L['do']} |", "|---|---|---|---|"]
@@ -227,12 +264,14 @@ def plan_cram(tree: dict, hours: float, start: dt.datetime, per_day: float, lang
         span = f"{when:%m-%d %H:%M}–{(when + dt.timedelta(minutes=m)):%H:%M}"
         content = cites or names
         out.append(f"| {name} | {span} | {content or '—'} | {how} |")
-    buffer_min = int(total * BUFFER_SHARE)
+    buffer_min = slack
     out += ["", f"{L['buffer']}: {buffer_min} min", ""]
+    colon, sep = ("：", "、") if lang == "zh" else (": ", ", ")
     if spare:
-        out.append(f"**{L['spare']}**：" + "、".join(p["title"] for p in spare))
-    if dropped:
-        out.append(f"**{L['dropped']}**：" + "、".join(p["title"] for p in dropped))
+        out.append(f"**{L['spare']}**{colon}" + sep.join(p["title"] for p in spare))
+    not_skimmed = [p for p in dropped if p["id"] not in skimmed]
+    if not_skimmed:
+        out.append(f"**{L['dropped']}**{colon}" + sep.join(p["title"] for p in not_skimmed))
     out += ["", _gantt(L["cram"], rows)]
     return "\n".join(out) + "\n"
 
@@ -260,8 +299,9 @@ def plan_quick(tree: dict, targets: list[str], lang: str) -> str:
     out = [f"# {L['quick']} · {tree['course']}", "",
            f"| {L['step']} | {L['content']} | {L['need']} | {L['do']} |", "|---|---|---|---|"]
     for i, p in enumerate(path, start=1):
-        deps = "、".join(by_id[d]["title"] for d in p.get("depends_on") or [] if d in keep) or "—"
-        mark = f"**{p['title']}**（{L['target']}）" if p["id"] in targets else p["title"]
+        deps = ("、" if lang == "zh" else ", ").join(by_id[d]["title"] for d in p.get("depends_on") or [] if d in keep) or "—"
+        tag = f"（{L['target']}）" if lang == "zh" else f" ({L['target'].lower()})"
+        mark = f"**{p['title']}**{tag}" if p["id"] in targets else p["title"]
         out.append(f"| {i} | {mark} {_cite(p, lang)} | {deps} | {L['act_quick']} |")
     out += ["", "```mermaid", THEME, "flowchart LR"]
     for i, p in enumerate(path, start=1):
@@ -301,7 +341,7 @@ def review_offsets(days_left: int) -> list[int]:
 
 def plan_long(tree: dict, weeks: int, per_day: float, start: dt.date, lang: str) -> str:
     L = T[lang]
-    pts = topo_order(points_of(tree))
+    pts = topo_order(points_of(tree), course_order=True)
     study_weeks = max(1, weeks - 1)  # keep the last week for slack and mock papers
     per_week = math.ceil(len(pts) / study_weeks)
     stages = [pts[i:i + per_week] for i in range(0, len(pts), per_week)]
@@ -317,7 +357,7 @@ def plan_long(tree: dict, weeks: int, per_day: float, start: dt.date, lang: str)
         reviews = [first + dt.timedelta(days=6 + o) for o in review_offsets(days_left - 6)]
         names = "、".join(p["title"] for p in stage) if lang == "zh" else ", ".join(p["title"] for p in stage)
         qnames = QT[lang]
-        test = "、".join(qnames[q] for q in sorted({q for p in stage for q in p.get("question_types") or []})) or "—"
+        test = ("、" if lang == "zh" else ", ").join(qnames[q] for q in sorted({q for p in stage for q in p.get("question_types") or []})) or "—"
         out.append(f"| {L['week'].format(n=n)} | {names} | {test} | {', '.join(f'{d:%m-%d}' for d in reviews) or '—'} |")
         stage_rows.append((L["stage"], L["week"].format(n=n), dt.datetime.combine(first, dt.time()), 7 * 1440))
         for r in reviews:

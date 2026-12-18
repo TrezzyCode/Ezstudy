@@ -40,6 +40,18 @@ EXAM_KEYWORDS = [
     "must know", "will be tested", "warning", "pitfall", "common mistake",
 ]
 
+
+
+def has_keyword(keyword: str, lowered: str) -> bool:
+    """Chinese keywords match anywhere; English ones as whole words, so "exam" finds
+    "exams" and "examined" but not "example", and "final" not "finally"."""
+    k = keyword.lower()
+    if not k.isascii():
+        return k in lowered
+    pattern = r"(?<![a-z])" + re.escape(k) + r"(?:s|es|ed|ined|ination|inations)?(?![a-z])"
+    return re.search(pattern, lowered) is not None
+
+
 # A full worked example on a page is a priority signal.
 EXAMPLE_WORDS = ["例题", "例子", "示例", "练习", "习题", "example", "exercise", "worked", "e.g.", "practice"]
 # Titles of summary or review slides: what reappears there is what the teacher stresses.
@@ -261,7 +273,7 @@ def _page_from_text(number: int, text: str, bold: list[str], pictures: int) -> d
 def _page(number, title, body, notes, bold, pictures, error: str | None = None) -> dict:
     full = "\n".join(x for x in (title, body, notes) if x)
     lowered = full.lower()
-    keywords = sorted({k for k in EXAM_KEYWORDS if k.lower() in lowered})
+    keywords = sorted({k for k in EXAM_KEYWORDS if has_keyword(k, lowered)})
     chars = len(re.sub(r"\s", "", title + body))
     unread_reason = error
     if unread_reason is None and chars < MIN_PAGE_CHARS:

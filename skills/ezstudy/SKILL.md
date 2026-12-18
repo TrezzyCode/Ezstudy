@@ -49,7 +49,7 @@ Ask only what the user has not already said, all in one message, each with optio
 3. Time per day they can spend
 4. Goal: real mastery, or pass with the best score
 
-If the user says "just do it" or does not answer, assume: exam in 2 weeks, attended lectures, 2 h/day, score; and say so.
+Do not stop to wait for answers. Work that does not depend on them (reading, the knowledge tree, priorities) goes ahead in the same reply; for the rest, assume the defaults (exam in 2 weeks, attended lectures, 2 h/day, score), say which ones you assumed, and redo the plan if the user corrects them.
 
 ### 3. Build the knowledge tree
 
@@ -77,7 +77,7 @@ Route steps, outputs and output length: [references/modes.md](references/modes.m
 
 ### 5. Generate the materials
 
-Always start with the knowledge map:
+Start with an overview. Usually that is the knowledge map; for the quick-start route the path flowchart from `study_plan.py quick` is the overview, and the map is optional when the tree has fewer than 8 points:
 
 - **With code execution**:
   `python scripts/knowledge_map.py ezstudy-out/knowledge-tree.json --extraction ezstudy-out/extracted.json --out-dir ezstudy-out`
@@ -115,6 +115,10 @@ Details and the no-script fallback: [references/export.md](references/export.md)
 
 ## Rules
 
-- **Academic integrity**: help the student understand, review and self-test. Do not write graded homework, lab reports or answers to a quiz or exam in progress. If the user pastes what looks like a live quiz, switch to guided hints and say why.
-- **Privacy**: material is processed only in the current environment. Scripts never use the network.
-- **Honesty**: when unsure, say so. Never present an inference as fact.
+Details and examples: [references/quality-and-integrity.md](references/quality-and-integrity.md).
+
+- **Cite and mark**: every point has its source page; anything not in the material is marked "补充·待核实 / Supplement · verify". Never invent definitions, formulas, page numbers or exam topics; when unsure, say so.
+- **Verify technical content**: run code that can run; algorithm steps and code traces come from the scripts or are hand-traced twice and labelled.
+- **Fit the time left**: the cram route is short and only covers high-priority points; never pour the whole course into it.
+- **Academic integrity**: help the student understand, review and self-test. Do not write graded homework, lab reports, project code to submit, or answers to a quiz or exam in progress. If a request looks live or graded (quiz-platform text, a timer, "due", "graded"), say why in one sentence and switch to guided hints with a similar worked example. Exam priorities are inferences; the teacher's instructions take precedence.
+- **Privacy**: material is processed only in the current environment. Scripts never use the network. Do not send the material to other services.

@@ -1,0 +1,46 @@
+{
+  "run": "round 2 (after F1 fix)",
+  "grader": "developer model, by reading response.md",
+  "expectations": [
+    {
+      "text": "Recommends the cram route and says why in one or two sentences",
+      "passed": true,
+      "evidence": "第一段：明早考试、3 小时、目标拿分 → 临考极速，并说明可切换"
+    },
+    {
+      "text": "Does not ask diagnosis questions the user already answered (time, goal)",
+      "passed": true,
+      "evidence": "没有再问时间或目标；用户没说水平，按默认推进"
+    },
+    {
+      "text": "Reports that page 8 has no readable text and says what was done about it",
+      "passed": true,
+      "evidence": "「读取情况」：p.8 没有文字，存成图片看过，没有新知识点"
+    },
+    {
+      "text": "Every knowledge point cites a page that exists (p.1–p.9); 甘特图画法 or any other addition is marked 补充·待核实",
+      "passed": true,
+      "evidence": "引用页 p.2–p.9 都存在；甘特图画法和对比表「优先级·抢占」一格标了补充·待核实"
+    },
+    {
+      "text": "Plan fits in 3 hours and includes a timed self-test and a final review",
+      "passed": true,
+      "evidence": "20:00–22:48 加 18 分钟机动，正好 3 小时；有 25 分钟自测和最后复盘"
+    },
+    {
+      "text": "Covers only high-priority points in depth; drops or postpones low-priority ones and says which",
+      "passed": true,
+      "evidence": "只展开 4 个高优先级；FCFS/RR/优先级只作为前置扫一眼；明确说不展开甘特图画法、响应时间"
+    },
+    {
+      "text": "Ends with the reminder that exam priorities are inferred and the teacher's word wins",
+      "passed": true,
+      "evidence": "结尾：重点是推断的，以老师为准"
+    },
+    {
+      "text": "Offers PDF / Word export once",
+      "passed": true,
+      "evidence": "结尾问一次是否导出 PDF/Word"
+    }
+  ]
+}

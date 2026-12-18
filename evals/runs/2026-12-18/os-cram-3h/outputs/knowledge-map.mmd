@@ -1,0 +1,50 @@
+flowchart LR
+  subgraph n_t1["调度准则"]
+    direction TB
+    n_p1["周转时间 · p.2"]
+    class n_p1 high
+    n_p2["等待时间 · p.2"]
+    class n_p2 high
+    n_p3["响应时间与吞吐量 · p.2"]
+    class n_p3 low
+  end
+  class n_t1 group
+  subgraph n_t2["调度算法"]
+    direction TB
+    n_p4["FCFS 先来先服务 · p.3"]
+    class n_p4 medium
+    n_p5["SJF 最短作业优先 · p.4"]
+    class n_p5 high
+    n_p6["RR 时间片轮转 · p.6"]
+    class n_p6 medium
+    n_p7["优先级调度与老化 · p.7"]
+    class n_p7 medium
+  end
+  class n_t2 group
+  subgraph n_t3["手算与比较"]
+    direction TB
+    n_p8["平均等待时间手算（FCFS vs SJF） · p.5"]
+    class n_p8 high
+    n_p9["调度算法对比 · p.9"]
+    class n_p9 high
+    n_p10["甘特图画法 · 补充·待核实"]
+    class n_p10 supp
+  end
+  class n_t3 group
+  n_p1 --> n_p2
+  n_p2 --> n_p5
+  n_p4 --> n_p6
+  n_p2 --> n_p8
+  n_p4 --> n_p8
+  n_p5 --> n_p8
+  n_p4 --> n_p9
+  n_p5 --> n_p9
+  n_p6 --> n_p9
+  n_p7 --> n_p9
+  n_p8 --> n_p10
+  classDef high fill:#fdf1e7,stroke:#b54708,color:#3d2408,stroke-width:1.5px
+  classDef medium fill:#eef5fc,stroke:#0b6bcb,color:#0d2a4a
+  classDef low fill:#f6f5f4,stroke:#a39e98,color:#3d3a37
+  classDef supp fill:#fff6dc,stroke:#8a5a00,color:#3d2b00,stroke-dasharray:4 3
+  classDef group fill:#fbfaf9,stroke:#d6d3cf,color:#615d59
+  classDef chapter fill:#ffffff,stroke:#a39e98,color:#1f1e1c

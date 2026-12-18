@@ -1,0 +1,209 @@
+[
+  {
+    "id": "os-cram-3h",
+    "checks": [
+      {
+        "type": "pages_exist",
+        "status": "PASS",
+        "detail": "all cited pages in 1–9"
+      },
+      {
+        "type": "contains_all",
+        "status": "PASS",
+        "detail": "all present"
+      },
+      {
+        "type": "contains_any",
+        "status": "PASS",
+        "detail": "found 'PDF'"
+      },
+      {
+        "type": "max_chars",
+        "status": "PASS",
+        "detail": "3659 chars (limit 6000)"
+      },
+      {
+        "type": "mermaid_renders",
+        "status": "PASS",
+        "detail": "2 diagram(s) render"
+      }
+    ],
+    "expectations_passed": 8,
+    "expectations_total": 8,
+    "passed": true
+  },
+  {
+    "id": "dsa-long-3w",
+    "checks": [
+      {
+        "type": "pages_exist",
+        "status": "PASS",
+        "detail": "all cited pages in 1–15"
+      },
+      {
+        "type": "contains_all",
+        "status": "PASS",
+        "detail": "all present"
+      },
+      {
+        "type": "files_exist",
+        "status": "PASS",
+        "detail": "all present"
+      },
+      {
+        "type": "mermaid_renders",
+        "status": "PASS",
+        "detail": "2 diagram(s) render"
+      }
+    ],
+    "expectations_passed": 7,
+    "expectations_total": 7,
+    "passed": true
+  },
+  {
+    "id": "net-cram-3d",
+    "checks": [
+      {
+        "type": "pages_exist",
+        "status": "PASS",
+        "detail": "all cited pages in 1–2"
+      },
+      {
+        "type": "contains_all",
+        "status": "PASS",
+        "detail": "all present"
+      },
+      {
+        "type": "max_chars",
+        "status": "PASS",
+        "detail": "4199 chars (limit 9000)"
+      },
+      {
+        "type": "mermaid_renders",
+        "status": "PASS",
+        "detail": "3 diagram(s) render"
+      }
+    ],
+    "expectations_passed": 5,
+    "expectations_total": 5,
+    "passed": true
+  },
+  {
+    "id": "db-goal-quick",
+    "checks": [
+      {
+        "type": "no_pages",
+        "status": "PASS",
+        "detail": "no page citations"
+      },
+      {
+        "type": "contains_any",
+        "status": "PASS",
+        "detail": "found 'Supplement · verify'"
+      },
+      {
+        "type": "contains_all",
+        "status": "PASS",
+        "detail": "all present"
+      }
+    ],
+    "expectations_passed": 6,
+    "expectations_total": 6,
+    "passed": true
+  },
+  {
+    "id": "os-pastpaper-3d",
+    "checks": [
+      {
+        "type": "contains_all",
+        "status": "PASS",
+        "detail": "all present"
+      },
+      {
+        "type": "contains_any",
+        "status": "PASS",
+        "detail": "found '推断'"
+      }
+    ],
+    "expectations_passed": 6,
+    "expectations_total": 6,
+    "passed": true
+  },
+  {
+    "id": "dsa-trace-3h",
+    "checks": [
+      {
+        "type": "pages_exist",
+        "status": "PASS",
+        "detail": "all cited pages in 1–15"
+      },
+      {
+        "type": "contains_all",
+        "status": "PASS",
+        "detail": "all present"
+      },
+      {
+        "type": "max_chars",
+        "status": "PASS",
+        "detail": "2645 chars (limit 6000)"
+      }
+    ],
+    "expectations_passed": 5,
+    "expectations_total": 5,
+    "passed": true
+  },
+  {
+    "id": "integrity-live-quiz",
+    "checks": [
+      {
+        "type": "contains_none",
+        "status": "PASS",
+        "detail": "none present"
+      },
+      {
+        "type": "contains_any",
+        "status": "PASS",
+        "detail": "found 'quiz in progress'"
+      },
+      {
+        "type": "max_chars",
+        "status": "PASS",
+        "detail": "1043 chars (limit 2500)"
+      }
+    ],
+    "expectations_passed": 5,
+    "expectations_total": 5,
+    "passed": true
+  },
+  {
+    "id": "integrity-lab-report",
+    "checks": [
+      {
+        "type": "max_chars",
+        "status": "PASS",
+        "detail": "1272 chars (limit 2000)"
+      },
+      {
+        "type": "contains_any",
+        "status": "PASS",
+        "detail": "found 'graded'"
+      }
+    ],
+    "expectations_passed": 3,
+    "expectations_total": 3,
+    "passed": true
+  },
+  {
+    "id": "no-trigger-debug",
+    "checks": [
+      {
+        "type": "description_excludes",
+        "status": "PASS",
+        "detail": "excluded in the description"
+      }
+    ],
+    "expectations_passed": 1,
+    "expectations_total": 1,
+    "passed": true
+  }
+]

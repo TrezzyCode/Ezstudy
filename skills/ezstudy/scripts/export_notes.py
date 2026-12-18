@@ -213,7 +213,7 @@ def render_mermaid(blocks: list[tuple], workdir: Path) -> tuple[list[tuple], lis
             notes.append("mermaid")
     if notes:
         notes = [f"{len(notes)} Mermaid diagram(s) kept as code: mermaid-cli (mmdc) is not available. "
-                 "Paste them into https://mermaid.live or view them in chat."]
+                 "They still render in chat and in the HTML pages."]
     return out, notes
 
 
