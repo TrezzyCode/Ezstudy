@@ -34,11 +34,11 @@ Inputs: slide files, textbook excerpts, pasted notes, a one-line goal, or a mix.
 
 - **Code execution available**: run
   `python scripts/extract_slides.py FILE [FILE ...] --out-dir ezstudy-out`
-  then read `ezstudy-out/extracted.md`. It keeps page numbers, speaker notes, bold text, exam keywords and flags unread pages.
+  then read `ezstudy-out/extracted.md`. It keeps page numbers, speaker notes and bold text, gives each page a priority hint, and saves unread pages as images in `ezstudy-out/unread-pages/` for you to look at.
 - **No code execution, or the script fails**: read the attachment directly. Chat can read PDFs (charts too up to 100 pages) but not PPTX: ask the user to export to PDF or paste the slide text. Never stop with an error; always offer the next way in. Details: [references/no-script-fallback.md](references/no-script-fallback.md).
 - **Only a goal, no material**: continue. Every point you produce is then a supplement (step 3) and must be marked so.
 
-Tell the user which pages could not be read (scanned pages, text inside images) before going on.
+Tell the user which pages could not be read (scanned pages, text inside images) before going on. If the user has past papers or the exam scope, ask for them: they sharpen priorities more than anything else.
 
 ### 2. Diagnose in one message
 
@@ -59,7 +59,8 @@ Split into chapter → topic → point. Follow [references/knowledge-tree.md](re
 - Importance is high / medium / low with a stated basis. Keep "the material says so" (`explicit`) apart from "I infer it may be tested" (`inferred`). Signals: [references/exam-prioritization.md](references/exam-prioritization.md).
 - Never invent page numbers, definitions, formulas or exam topics.
 
-Save it as `ezstudy-out/knowledge-tree.json` when you can write files.
+Save it as `ezstudy-out/knowledge-tree.json` when you can write files. For the exam priority list (and re-ranking with past papers) run
+`python scripts/priority_list.py ezstudy-out/knowledge-tree.json --extraction ezstudy-out/extracted.json --out ezstudy-out/priority-list.md`.
 
 ### 4. Recommend a route
 

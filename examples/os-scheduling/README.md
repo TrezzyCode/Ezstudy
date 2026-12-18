@@ -8,6 +8,9 @@
 | `knowledge-tree.json` | 模型按 `references/knowledge-tree.md` 写出的知识点树 |
 | `knowledge-map.mmd` / `knowledge-map.html` | `knowledge_map.py` 的输出 |
 | `knowledge-map.png` | 用 mermaid-cli 渲染的预览图 |
+| `unread-pages/s1-p8.png` | 第 8 页读不到文字，脚本把它存成图片供模型看图识别 |
+| `priority-list.md` | `priority_list.py` 输出的考点优先级清单 |
+| `past-paper/`、`priority-list-with-past-paper.md` | 加入自编往年题（`tests/fixtures/os-past-paper.md`）后重新排序，末尾列出每一处变化 |
 
 ![知识地图](knowledge-map.png)
 
@@ -17,4 +20,9 @@
 python skills/ezstudy/scripts/extract_slides.py tests/fixtures/os-scheduling.pptx --out-dir examples/os-scheduling
 python skills/ezstudy/scripts/knowledge_map.py examples/os-scheduling/knowledge-tree.json \
   --extraction examples/os-scheduling/extracted.json --out-dir examples/os-scheduling
+python skills/ezstudy/scripts/extract_slides.py tests/fixtures/os-past-paper.md --out-dir examples/os-scheduling/past-paper
+python skills/ezstudy/scripts/priority_list.py examples/os-scheduling/knowledge-tree.json \
+  --extraction examples/os-scheduling/extracted.json \
+  --past-papers examples/os-scheduling/past-paper/extracted.json \
+  --out examples/os-scheduling/priority-list-with-past-paper.md
 ```

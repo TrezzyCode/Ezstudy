@@ -29,6 +29,7 @@ TYPES = {"definition", "rule", "algorithm", "comparison", "example", "code"}
 LEVELS = {"high", "medium", "low"}
 DIFFICULTY = {"easy", "medium", "hard"}
 SIGNALS = {"explicit", "inferred"}
+QUESTION_TYPES = {"concept", "trace", "calculation", "design", "comparison"}
 
 # Past this many points one diagram stops being readable; the map is split
 # into an overview plus one diagram per chapter.
@@ -86,6 +87,12 @@ def validate(tree: dict, extraction: dict | None) -> tuple[list[str], list[str]]
                     errors.append(f"{where}: difficulty must be one of {sorted(DIFFICULTY)}")
                 if p.get("exam_signal") is not None and p["exam_signal"] not in SIGNALS:
                     errors.append(f"{where}: exam_signal must be one of {sorted(SIGNALS)}")
+                bad_q = set(p.get("question_types") or []) - QUESTION_TYPES
+                if bad_q:
+                    errors.append(f"{where}: question_types must be from {sorted(QUESTION_TYPES)}, "
+                                  f"got {sorted(bad_q)}")
+                if p.get("keywords") is not None and not isinstance(p["keywords"], list):
+                    errors.append(f"{where}: keywords must be a list of strings")
                 sources = p.get("sources") or []
                 if p.get("supplement"):
                     if sources:

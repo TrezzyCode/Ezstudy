@@ -1,5 +1,5 @@
 {
-  "schema": "ezstudy.extraction/1",
+  "schema": "ezstudy.extraction/2",
   "files": [
     {
       "id": "s1",
@@ -20,7 +20,14 @@
           "pictures": 0,
           "chars": 40,
           "unread": false,
-          "unread_reason": null
+          "unread_reason": null,
+          "signals": {
+            "score": 1,
+            "hint": "medium",
+            "reasons": [
+              "terms repeated on 3+ pages: 等待时间"
+            ]
+          }
         },
         {
           "page": 2,
@@ -38,7 +45,15 @@
           "pictures": 0,
           "chars": 56,
           "unread": false,
-          "unread_reason": null
+          "unread_reason": null,
+          "signals": {
+            "score": 4,
+            "hint": "high",
+            "reasons": [
+              "exam words: 考试, 重点",
+              "terms repeated on 3+ pages: 等待时间"
+            ]
+          }
         },
         {
           "page": 3,
@@ -52,7 +67,14 @@
           "pictures": 0,
           "chars": 62,
           "unread": false,
-          "unread_reason": null
+          "unread_reason": null,
+          "signals": {
+            "score": 1,
+            "hint": "medium",
+            "reasons": [
+              "bold text"
+            ]
+          }
         },
         {
           "page": 4,
@@ -68,7 +90,15 @@
           "pictures": 0,
           "chars": 71,
           "unread": false,
-          "unread_reason": null
+          "unread_reason": null,
+          "signals": {
+            "score": 4,
+            "hint": "high",
+            "reasons": [
+              "exam words: 注意",
+              "terms repeated on 3+ pages: 等待时间"
+            ]
+          }
         },
         {
           "page": 5,
@@ -85,7 +115,16 @@
           "pictures": 0,
           "chars": 77,
           "unread": false,
-          "unread_reason": null
+          "unread_reason": null,
+          "signals": {
+            "score": 6,
+            "hint": "high",
+            "reasons": [
+              "exam words: 都考",
+              "worked example or exercise",
+              "terms repeated on 3+ pages: 等待时间"
+            ]
+          }
         },
         {
           "page": 6,
@@ -97,7 +136,12 @@
           "pictures": 0,
           "chars": 52,
           "unread": false,
-          "unread_reason": null
+          "unread_reason": null,
+          "signals": {
+            "score": 0,
+            "hint": "low",
+            "reasons": []
+          }
         },
         {
           "page": 7,
@@ -112,7 +156,14 @@
           "pictures": 0,
           "chars": 59,
           "unread": false,
-          "unread_reason": null
+          "unread_reason": null,
+          "signals": {
+            "score": 1,
+            "hint": "medium",
+            "reasons": [
+              "bold text"
+            ]
+          }
         },
         {
           "page": 8,
@@ -124,7 +175,13 @@
           "pictures": 0,
           "chars": 0,
           "unread": true,
-          "unread_reason": "no extractable text (scanned page or blank)"
+          "unread_reason": "no extractable text (scanned page or blank)",
+          "signals": {
+            "score": 0,
+            "hint": "low",
+            "reasons": []
+          },
+          "image": "unread-pages/s1-p8.png"
         },
         {
           "page": 9,
@@ -145,7 +202,16 @@
           "pictures": 0,
           "chars": 48,
           "unread": false,
-          "unread_reason": null
+          "unread_reason": null,
+          "signals": {
+            "score": 5,
+            "hint": "high",
+            "reasons": [
+              "exam words: 会考, 期末",
+              "summary or review slide",
+              "terms repeated on 3+ pages: 等待时间"
+            ]
+          }
         }
       ]
     }

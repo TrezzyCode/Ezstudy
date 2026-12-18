@@ -20,8 +20,9 @@ Ezstudy/                         # GitHub 仓库
 │  │  ├─ no-script-fallback.md   # 不能运行脚本时的流程
 │  │  └─ export.md               # PDF / Word 导出
 │  ├─ scripts/
-│  │  ├─ extract_slides.py       # PDF/PPTX/TXT/MD → 逐页 JSON + Markdown
-│  │  └─ knowledge_map.py        # 校验知识点树 → Mermaid + 单文件 HTML
+│  │  ├─ extract_slides.py       # PDF/PPTX/TXT/MD → 逐页 JSON + Markdown；读不到的页存成图片
+│  │  ├─ knowledge_map.py        # 校验知识点树 → Mermaid + 单文件 HTML
+│  │  └─ priority_list.py        # 知识点树 → 考点优先级清单；可用往年题重新排序
 │  └─ assets/templates/
 │     └─ knowledge-map.html      # HTML 模板（内联 CSS/JS，无外部请求）
 ├─ docs/                         # ARCHITECTURE、DESIGN、PROGRESS
@@ -62,6 +63,9 @@ flowchart TB
 | 超过 30 个知识点自动拆成总览图 + 每章一张 | 保持单张图可读 |
 | HTML 单文件、内联 CSS/JS、数据用 `textContent` 渲染 | 离线可用、无隐私外泄、防止材料里的文字被当成 HTML 执行 |
 | 重要度区分 `explicit`（材料明确）与 `inferred`（推断） | 满足「不把推断说成确定」的约束 |
+| 脚本给每页打「考点信号」分，但只作提示；最终重要度由模型按知识点判断并写明依据 | 一页可能有一个重点和几个次要点，按页打分不能直接当结论 |
+| 读不到的页渲染成 PNG 让模型看图，装了 Tesseract 时顺便 OCR | 多模态模型本身就是最好的 OCR；不能看图时明确列出页码，不猜 |
+| 往年题按知识点标题与 `keywords` 匹配，命中即升为高并记为 `explicit`，列出每一处变化 | 用户补充的信息优先；变化必须可追溯。按词匹配会漏掉不点名的题，SKILL 要求模型再人工核对 |
 | SKILL.md 用英文，触发词中英双语，输出跟随用户语言 | 英文指令对各模型最稳定，也方便进入英文合集 |
 
 ## 环境兼容

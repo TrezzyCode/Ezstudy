@@ -10,6 +10,8 @@ An open-source [Agent Skill](https://agentskills.io/) for IT/CS university stude
 - Reads PDF, PPTX, TXT and Markdown course material page by page, keeping page numbers, speaker notes, bold text and exam keywords, and reports pages it could not read.
 - Builds a knowledge tree with page citations and importance (stated vs inferred).
 - Draws a knowledge map as Mermaid and as a self-contained HTML page.
+- Builds an exam priority list that separates "stated in the material" from "inferred", and re-ranks it with past papers.
+- Saves pages it cannot read as images so the model can read them visually.
 
 See [examples/os-scheduling](examples/os-scheduling/) for a full run.
 

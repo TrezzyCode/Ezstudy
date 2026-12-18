@@ -1,0 +1,54 @@
+{
+  "schema": "ezstudy.extraction/2",
+  "files": [
+    {
+      "id": "s1",
+      "name": "os-past-paper.md",
+      "kind": "md",
+      "backend": "stdlib",
+      "page_count": 2,
+      "pages": [
+        {
+          "page": 1,
+          "title": "2025 期末 · 操作系统（自编模拟）",
+          "text": "一、简答题（10 分）：时间片轮转（RR）中，时间片 q 过大或过小分别有什么问题？",
+          "notes": "",
+          "bold": [],
+          "exam_keywords": [
+            "期末"
+          ],
+          "pictures": 0,
+          "chars": 56,
+          "unread": false,
+          "unread_reason": null,
+          "signals": {
+            "score": 3,
+            "hint": "high",
+            "reasons": [
+              "exam words: 期末"
+            ]
+          }
+        },
+        {
+          "page": 2,
+          "title": "二、计算题（15 分）",
+          "text": "四个进程的到达时间与运行时间如下，分别用 FCFS 与 SJF 计算平均等待时间，并画出甘特图。",
+          "notes": "",
+          "bold": [],
+          "exam_keywords": [],
+          "pictures": 0,
+          "chars": 54,
+          "unread": false,
+          "unread_reason": null,
+          "signals": {
+            "score": 0,
+            "hint": "low",
+            "reasons": []
+          }
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "repeated_terms": []
+}
