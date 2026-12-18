@@ -31,17 +31,20 @@ EzStudy picks the route from the time left and your goal, says why, and switches
 ## Quick start
 
 **Claude (web, desktop) and Cowork**
-1. Download `skills/ezstudy` from this repository and zip the folder.
+1. Download `ezstudy-v0.1.0.zip` from [Releases](https://github.com/TrezzyCode/Ezstudy/releases) (or zip the `skills/ezstudy` folder yourself).
 2. In Claude, open **Plugins** ([claude.ai/plugins](https://claude.ai/plugins)) → **Add** → **Upload plugin**, and choose the zip. Code execution must be on (Settings → Capabilities).
 3. Start a chat, attach your slides, and say when the exam is.
 
-**Claude Code**
+**Claude Code** (this repository is a plugin marketplace)
 
 ```bash
-npx skills add TrezzyCode/Ezstudy        # or copy skills/ezstudy into ~/.claude/skills/
+/plugin install ezstudy --marketplace TrezzyCode/Ezstudy
+# or, from your shell:
+claude plugin marketplace add TrezzyCode/Ezstudy
+claude plugin install ezstudy@trezzycode-ezstudy
 ```
 
-**Other tools that support the [Agent Skills](https://agentskills.io/) format**: copy `skills/ezstudy/` into the folder your tool loads skills from. The scripts need Python 3.9+ and nothing else.
+**Other tools that support the [Agent Skills](https://agentskills.io/) format**: `npx skills add TrezzyCode/Ezstudy`, or copy `skills/ezstudy/` into the folder your tool loads skills from. The scripts need Python 3.9+ and nothing else.
 
 ## Things to say
 

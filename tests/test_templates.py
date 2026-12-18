@@ -461,5 +461,30 @@ class NotebookStyleTest(unittest.TestCase):
             self.assertGreater(out.stat().st_size, 1000)
 
 
+
+class PackageTest(unittest.TestCase):
+    """The release zip: one ezstudy/ folder, SKILL.md at its root, no caches, reproducible."""
+
+    def test_zip_layout_and_reproducible(self):
+        sys.path.insert(0, str(ROOT / "tools"))
+        import package_skill
+        with tempfile.TemporaryDirectory() as tmp:
+            a = package_skill.build(package_skill.SKILL, Path(tmp) / "a")
+            b = package_skill.build(package_skill.SKILL, Path(tmp) / "b")
+            self.assertEqual(a.read_bytes(), b.read_bytes())
+            with zipfile.ZipFile(a) as z:
+                names = z.namelist()
+        self.assertIn("ezstudy/SKILL.md", names)
+        self.assertTrue(all(n.startswith("ezstudy/") for n in names))
+        self.assertFalse([n for n in names if "__pycache__" in n or n.endswith(".pyc")])
+
+    def test_plugin_manifest_matches_skill(self):
+        plugin = json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+        market = json.loads((ROOT / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
+        skill_md = (ROOT / "skills" / "ezstudy" / "SKILL.md").read_text(encoding="utf-8")
+        self.assertEqual(plugin["name"], market["plugins"][0]["name"])
+        self.assertIn(f'version: "{plugin["version"]}"', skill_md)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -4,3 +4,4 @@ ezstudy-out/
 .DS_Store
 node_modules/
 docs/brand/frames/
+dist/

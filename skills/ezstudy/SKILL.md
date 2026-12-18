@@ -4,7 +4,7 @@ description: Turns IT/CS lecture slides (PDF, PPTX), notes, or a one-line learni
 license: MIT
 compatibility: Works without code execution. Python 3 scripts are optional accelerators (standard library; pdfplumber or pypdf improve PDF reading).
 metadata:
-  version: "0.1.0-dev"
+  version: "0.1.0"
   repository: "https://github.com/TrezzyCode/Ezstudy"
 ---
 

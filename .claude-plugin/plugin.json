@@ -1,0 +1,11 @@
+{
+  "name": "ezstudy",
+  "displayName": "EzStudy",
+  "version": "0.1.0",
+  "description": "Turn CS lecture slides or a learning goal into visual study materials with page citations: knowledge map, exam priorities, and a study route by time left (long-term, quick start, exam cram).",
+  "author": { "name": "TrezzyCode", "url": "https://github.com/TrezzyCode" },
+  "homepage": "https://github.com/TrezzyCode/Ezstudy",
+  "repository": "https://github.com/TrezzyCode/Ezstudy",
+  "license": "MIT",
+  "keywords": ["study", "education", "computer-science", "exam", "slides", "knowledge-map", "agent-skills"]
+}

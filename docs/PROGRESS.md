@@ -148,3 +148,22 @@
 - 容器里测试用的霞鹜文楷是从 npm 的 lxgw-wenkai-webfont 合并出来的，只用于渲染样例，没有放进仓库。
 - Word 的页面颜色只在屏幕上显示，打印需要勾选「打印背景色」。
 
+
+## 阶段 8：发布、分发与推广（2026-12-19）
+
+已完成
+- 版本定为 v0.1.0：SKILL.md `metadata.version`、`.claude-plugin/plugin.json`、CHANGELOG `[0.1.0]` 段。
+- Claude Code 插件清单和插件市场（`.claude-plugin/plugin.json`、`marketplace.json`、1024px 图标）。`claude plugin validate --strict .` 通过，本地从市场安装后能看到 `ezstudy` Skill（约 170 token 常驻）。
+- `tools/package_skill.py`：打出 `dist/ezstudy-v0.1.0.zip`（31 个文件，117 KB，固定时间戳，可复现），解压后 skills-ref 0 错误。
+- README 中英文的安装方式改为：Release 压缩包 / Claude Code 插件市场 / `npx skills add`。
+- `docs/launch/`：发布清单（含各目录的收录门槛和提交方式，附来源）、7 个渠道的文案草稿、4 周运营日历、4 个 good first issue 草稿。
+- 测试 85 个通过（新增打包和插件清单测试），Python 3.13 / 3.9 都通过。
+
+需要用户操作或确认
+- 合并 PR #1–#6；之后由开发助手建 Release、设置简介 / topics / Discussions、建 good first issue（对外可见，先确认）。
+- Social preview 上传、Anthropic 插件目录提交、claudemarketplaces.com 提交、hesreallyhim 表单、各社区发帖：需要用户本人账号。
+
+风险
+- Reddit 各板块规则没能在开发环境里读到，发帖前要看侧边栏。
+- 部分合集有星数和时间门槛，要分批提交（见发布清单 D 节）。
+- 评测仍是开发模型自测，学生试用还没做。

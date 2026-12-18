@@ -31,17 +31,20 @@ EzStudy 根据剩余时间和目标推荐路线并说明原因，你说换就换
 ## 快速开始
 
 **Claude（网页版、桌面版）和 Cowork**
-1. 下载本仓库的 `skills/ezstudy` 文件夹并压缩成 zip。
+1. 从 [Releases](https://github.com/TrezzyCode/Ezstudy/releases) 下载 `ezstudy-v0.1.0.zip`（或者自己把 `skills/ezstudy` 文件夹压缩成 zip）。
 2. 在 Claude 里打开 **Plugins**（[claude.ai/plugins](https://claude.ai/plugins)）→ **Add** → **Upload plugin**，选择这个 zip。需要在 Settings → Capabilities 里打开代码执行。
 3. 新开对话，附上课件，说一句什么时候考试。
 
-**Claude Code**
+**Claude Code**（本仓库就是一个插件市场）
 
 ```bash
-npx skills add TrezzyCode/Ezstudy        # 或者把 skills/ezstudy 复制到 ~/.claude/skills/
+/plugin install ezstudy --marketplace TrezzyCode/Ezstudy
+# 或者在终端里：
+claude plugin marketplace add TrezzyCode/Ezstudy
+claude plugin install ezstudy@trezzycode-ezstudy
 ```
 
-**其他支持 [Agent Skills](https://agentskills.io/) 格式的工具**：把 `skills/ezstudy/` 复制到该工具读取 Skill 的目录。脚本只需要 Python 3.9 及以上。
+**其他支持 [Agent Skills](https://agentskills.io/) 格式的工具**：`npx skills add TrezzyCode/Ezstudy`，或者把 `skills/ezstudy/` 复制到该工具读取 Skill 的目录。脚本只需要 Python 3.9 及以上。
 
 ## 可以这样说
 

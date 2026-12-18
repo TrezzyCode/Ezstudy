@@ -4,6 +4,15 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-19
+
+First public release.
+
+### Release and distribution
+- Claude Code plugin manifest and marketplace (`.claude-plugin/`): `/plugin install ezstudy --marketplace TrezzyCode/Ezstudy`. Plugin icon from the logo.
+- `tools/package_skill.py` builds `dist/ezstudy-v<version>.zip` (one `ezstudy/` folder, fixed timestamps) for claude.ai / Cowork upload and the GitHub Release.
+- Launch kit in `docs/launch/`: release checklist with directory submission rules, post drafts per channel, a 4-week calendar and good-first-issue drafts.
+
 ### Added
 - Quality and integrity rules in `SKILL.md` and `references/quality-and-integrity.md`: cite every point, mark supplements, verify technical content by running it, fit the output to the time left, switch to guided help for live quizzes and graded work.
 - Evaluation set (`evals/`): 9 cases across algorithms, OS, networking and databases; long slides, short notes and one-line goals; 3 weeks, 3 days and 3 hours; plus two integrity cases and one negative trigger. `evals/check.py` runs the automatic checks. Report: `evals/REPORT.md`.
