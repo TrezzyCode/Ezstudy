@@ -111,7 +111,7 @@ End with one line: exam priorities are inferred from the material; the teacher's
 
 After producing notes, ask once whether the user wants them as PDF, Word, or both. Then follow [references/export.md](references/export.md) exactly. In short:
 
-1. Write the notes as Markdown that follows the authoring rules in export.md (one `#` title, `##`/`###` sections, tables of 6 columns or fewer, code lines under 88 characters, no raw HTML except `<details>`).
+1. Write the notes as Markdown that follows the authoring rules in export.md: one `#` title, then per `##` section one `### Point · p.N` per knowledge point with bullet points under it (these print as cards on a paper-notebook page), `### Example …` / `### Self-test` / `### Answers` for boxes, tables of 6 columns or fewer, code lines under 88 characters, no raw HTML except `<details>`.
 2. Run `python scripts/export_notes.py ezstudy-out/notes.md --pdf ezstudy-out/notes.pdf --docx ezstudy-out/notes.docx --course "<course name>" --preview ezstudy-out/preview`. Fix every `LAYOUT:` warning in the Markdown and export again.
 3. Look at the preview images before sending. If anything overlaps, is cut off, or runs off the page, fix the Markdown and export again.
 

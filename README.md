@@ -62,7 +62,7 @@ npx skills add TrezzyCode/Ezstudy        # or copy skills/ezstudy into ~/.claude
 | ![TCP sequence diagram](examples/net-quickstart/screenshots/tcp-lifecycle.png) | ![Long-term plan](examples/os-scheduling/screenshots/long-plan-gantt.png) |
 | **Flow and sequence diagrams** (Mermaid) | **Study plan** with spaced review |
 
-Notes can be exported to a calm PDF and a Word file ([sample PDF](examples/dsa-cram/cram-notes.pdf)). Line-by-line code traces with the call stack are in [examples/templates](examples/templates/).
+Notes can be exported to a PDF and a Word file in a calm paper-notebook style: a centred title per section, one card per point with its page number, boxed examples and self-tests, and a handwriting-style font if one is installed ([sample PDF](examples/dsa-cram/cram-notes.pdf)). Line-by-line code traces with the call stack are in [examples/templates](examples/templates/).
 
 ## Examples
 

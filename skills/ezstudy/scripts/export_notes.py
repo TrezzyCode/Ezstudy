@@ -262,7 +262,7 @@ def col_weights(head: list, rows: list, avail: int = 88) -> list[float]:
     return [w / total for w in widths]
 
 
-LINT_LIMITS = {"table_cols": 6, "cell_chars": 90, "code_line": 88, "heading_depth": 3}
+LINT_LIMITS = {"table_cols": 6, "cell_chars": 90, "code_line": 88, "heading_depth": 3, "loose_paragraphs": 3}
 
 
 def lint_markdown(src: str, blocks: list[tuple]) -> list[str]:
@@ -293,6 +293,18 @@ def lint_markdown(src: str, blocks: list[tuple]) -> list[str]:
             if re.search(r"PDF", text) and re.search(r"Word", text) and re.search(r"[?？]", text):
                 out.append("the export question is in the notes; the file should hold only the notes, "
                            "not chat lines")
+    # Notebook look: each ## section should be points in cards, not a wall of paragraphs.
+    sec_name, loose = None, 0
+    for item in notebook_layout(blocks):
+        if item[0] == "sec":
+            sec_name, loose = plain(item[1])[:30], 0
+        elif item[0] == "box":
+            sec_name = None
+        elif item[0] == "block" and item[1][0] == "p" and sec_name:
+            loose += 1
+            if loose == LINT_LIMITS["loose_paragraphs"]:
+                out.append(f"section '{sec_name}' has {loose}+ paragraphs and no ### points; split it into "
+                           "'### Point · p.N' cards with bullet points")
     h1 = sum(1 for b in blocks if b[0] == "h" and b[1] == 1)
     if h1 != 1:
         out.append(f"{h1} top-level '# ' headings; use exactly one (the document title)")
@@ -413,48 +425,278 @@ def runs_html(runs: list[Run]) -> str:
     return "".join(out)
 
 
-def to_html(blocks: list[tuple], title: str, course: str) -> str:
-    body = []
-    for b in blocks:
-        kind = b[0]
-        if kind == "h":
-            body.append(f"<h{b[1]}>{runs_html(b[2])}</h{b[1]}>")
-        elif kind == "p":
-            body.append(f'<p class="label">{runs_html(b[1])}</p>' if is_label(b[1]) else f"<p>{runs_html(b[1])}</p>")
-        elif kind in ("ul", "ol"):
-            tag, cur, html_items = kind, None, []
-            for level, ordered, runs in b[1]:
-                if level == 1 and cur is not None:
-                    html_items[-1][1].append(runs_html(runs))
-                else:
-                    html_items.append([runs_html(runs), []])
-                    cur = len(html_items) - 1
-            parts = []
-            for item, subs in html_items:
-                sub = "".join(f"<li>{x}</li>" for x in subs)
-                parts.append(f"<li>{item}" + (f"<ul>{sub}</ul>" if sub else "") + "</li>")
-            body.append(f"<{tag}>{''.join(parts)}</{tag}>")
-        elif kind == "code":
-            body.append(f"<pre><code>{html.escape(b[2])}</code></pre>")
-        elif kind == "quote":
-            body.append("<blockquote>" + "".join(f"<p>{runs_html(p)}</p>" for p in b[1]) + "</blockquote>")
-        elif kind == "table":
-            head = "".join(f"<th>{runs_html(c)}</th>" for c in b[1])
-            rows = "".join("<tr>" + "".join(f"<td>{runs_html(c)}</td>" for c in r) + "</tr>" for r in b[2])
-            body.append(f"<table><thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table>")
-        elif kind == "hr":
-            body.append("<hr>")
-        elif kind == "img":
-            path = Path(b[1])
-            if path.exists():
-                mime = "image/png" if path.suffix.lower() == ".png" else "image/jpeg"
-                data = base64.b64encode(path.read_bytes()).decode()
-                body.append(f'<img src="data:{mime};base64,{data}" alt="{html.escape(b[2], quote=True)}">')
+def block_html(b: tuple) -> str:
+    kind = b[0]
+    if kind == "h":
+        return f"<h{b[1]}>{runs_html(b[2])}</h{b[1]}>"
+    if kind == "p":
+        return f'<p class="label">{runs_html(b[1])}</p>' if is_label(b[1]) else f"<p>{runs_html(b[1])}</p>"
+    if kind in ("ul", "ol"):
+        cur, html_items = None, []
+        for level, ordered, runs in b[1]:
+            if level == 1 and cur is not None:
+                html_items[-1][1].append(runs_html(runs))
             else:
-                body.append(f"<p><em>[image not found: {html.escape(str(path.name))}]</em></p>")
-    css = PRINT_CSS % {"course": course.replace("\\", "\\\\").replace('"', '\\"'), "font": FONT, "mono": MONO}
+                html_items.append([runs_html(runs), []])
+                cur = len(html_items) - 1
+        parts = []
+        for item, subs in html_items:
+            sub = "".join(f"<li>{x}</li>" for x in subs)
+            parts.append(f"<li>{item}" + (f"<ul>{sub}</ul>" if sub else "") + "</li>")
+        return f"<{kind}>{''.join(parts)}</{kind}>"
+    if kind == "code":
+        return f"<pre><code>{html.escape(b[2])}</code></pre>"
+    if kind == "quote":
+        return "<blockquote>" + "".join(f"<p>{runs_html(p)}</p>" for p in b[1]) + "</blockquote>"
+    if kind == "table":
+        head = "".join(f"<th>{runs_html(c)}</th>" for c in b[1])
+        rows = "".join("<tr>" + "".join(f"<td>{runs_html(c)}</td>" for c in r) + "</tr>" for r in b[2])
+        return f"<table><thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table>"
+    if kind == "hr":
+        return "<hr>"
+    if kind == "img":
+        path = Path(b[1])
+        if path.exists():
+            mime = "image/png" if path.suffix.lower() == ".png" else "image/jpeg"
+            data = base64.b64encode(path.read_bytes()).decode()
+            return f'<img src="data:{mime};base64,{data}" alt="{html.escape(b[2], quote=True)}">'
+        return f"<p><em>[image not found: {html.escape(str(path.name))}]</em></p>"
+    return ""
+
+
+# ---- "notebook" style: a paper page, a centred title per section, numbered cards in point form
+
+# Card titles that start an example / self-test / answer box instead of a numbered card.
+BOX_KINDS = [
+    ("example", re.compile(r"^(例题|例子|示例|举例|实例|Example|Worked example|E\.g\.)", re.I)),
+    ("test", re.compile(r"^(自测|练习|小测|模拟|Self-test|Practice|Quiz|Mock)", re.I)),
+    ("answer", re.compile(r"^(答案|参考答案|解答|Answers?|Solutions?)", re.I)),
+    ("tip", re.compile(r"^(易错|注意|提示|小结|总结|记住|Pitfall|Tip|Note|Summary|Remember)", re.I)),
+]
+PAGE_RE = re.compile(r"(?:p\.\s?\d+(?:\s*[–,、-]\s*\d+)*(?:\s*[,、]\s*p\.\s?\d+)*|补充(?:内容)?\s*·\s*[待请]核实|Supplement\s*·\s*verify)")
+
+
+def card_head(b: tuple) -> tuple[list[Run], str] | None:
+    """A block that opens a card: a ### heading, or a short paragraph that starts in bold
+    ("**周转时间** · p.2", "**自测**（答案在下方）"). Returns (title runs, page citation)."""
+    if b[0] == "h" and b[1] >= 3:
+        runs = b[2]
+    elif b[0] == "p" and b[1] and "b" in b[1][0][1] and len(plain(b[1])) <= 60:
+        runs = b[1]
+        after = plain(runs[1:])
+        rest = re.sub(r"[（(][^）)]*[）)]", "", PAGE_RE.sub("", after)).strip(" ·・-–|")
+        # "**Term**：definition" or "**Bold start**, then a sentence" is content, not a card title
+        if len(rest) > 24 or (re.match(r"\s*[：:，,。；;、]", after) and rest.strip("：:，,。；;、 ")):
+            return None
+    else:
+        return None
+    text = plain(runs)
+    m = PAGE_RE.search(text)
+    page = m.group(0) if m else ""
+    title = [(t, st, h) for t, st, h in runs]
+    if page:
+        # drop the citation (and the separator before it) from the title text
+        cleaned = []
+        for t, st, h in title:
+            t = t.replace(page, "")
+            cleaned.append((t, st, h))
+        title = cleaned
+        while title and not plain(title[-1:]).strip(" ·・-–|"):
+            title.pop()
+        if title:
+            t, st, h = title[-1]
+            title[-1] = (t.rstrip(" ·・-–|"), st, h)
+        title = [(re.sub(r"^\s*[·・|]\s*", " ", t) if k else t, st, h) for k, (t, st, h) in enumerate(title)]
+    return title, page
+
+
+def box_kind(title_runs: list[Run]) -> str:
+    text = plain(title_runs).strip()
+    for kind, rx in BOX_KINDS:
+        if rx.match(text):
+            return kind
+    return "card"
+
+
+def notebook_layout(blocks: list[tuple]) -> list[tuple]:
+    """Group blocks for the notebook look, shared by the HTML, reportlab and Word writers:
+    ("cover", runs) for the # title, ("sec", runs, first) for each ## section,
+    ("box", kind, number, title runs, page, [blocks]) for a card and
+    ("block", b) for anything outside a card."""
+    items: list[tuple] = []
+    box = None
+    first, card_no = True, 0
+    for b in blocks:
+        if b[0] == "h" and b[1] == 1:
+            box = None
+            items.append(("cover", b[2]))
+            continue
+        if b[0] == "h" and b[1] == 2:
+            box, card_no = None, 0
+            items.append(("sec", b[2], first))
+            first = False
+            continue
+        head = card_head(b)
+        if head:
+            title, page = head
+            kind = box_kind(title)
+            number = None
+            if kind == "card":
+                card_no += 1
+                number = card_no
+            box = ("box", kind, number, title, page, [])
+            items.append(box)
+            continue
+        if box:
+            box[5].append(b)
+        else:
+            items.append(("block", b))
+    return items
+
+
+def notebook_body(blocks: list[tuple], course: str) -> str:
+    out = []
+    kicker = f'<div class="kicker">{html.escape(course)}</div>'
+    for item in notebook_layout(blocks):
+        if item[0] == "cover":
+            out.append(f'<header class="cover">{kicker}<h1>{runs_html(item[1])}</h1><div class="bar"></div></header>')
+        elif item[0] == "sec":
+            cls = "sec first" if item[2] else "sec"
+            out.append(f'<div class="{cls}">{kicker}<h2>{runs_html(item[1])}</h2><div class="bar"></div></div>')
+        elif item[0] == "box":
+            _, kind, number, title, page, body = item
+            chip = f'<span class="chip">{_supp_html(html.escape(page))}</span>' if page else ""
+            badge = f'<span class="dot">{number}</span>' if number else ""
+            out.append(f'<section class="box {kind}"><div class="box-h">{badge}<span class="t">{runs_html(title)}</span>'
+                       f'{chip}</div><div class="box-b">{"".join(block_html(b) for b in body)}</div></section>')
+        else:
+            out.append(block_html(item[1]))
+    return "".join(out)
+
+
+NOTEBOOK_BG = (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 297" width="210mm" height="297mm">'
+    '<defs><pattern id="d" width="6" height="6" patternUnits="userSpaceOnUse">'
+    '<circle cx="1" cy="1" r=".35" fill="#ddd2c2"/></pattern></defs>'
+    '<rect width="210" height="297" fill="#fbf6ee"/><rect width="210" height="297" fill="url(#d)"/>'
+    '<circle cx="200" cy="8" r="32" fill="#f9dcc2" opacity=".75"/>'
+    '<circle cx="6" cy="292" r="28" fill="#d4e4f7" opacity=".85"/>'
+    '<rect x="160" y="272" width="64" height="36" rx="11" fill="#e6efd6" opacity=".75" transform="rotate(-12 190 290)"/>'
+    '</svg>')
+
+# Handwriting-style fonts: LXGW WenKai (free, OFL) when installed, otherwise the Kai (楷体)
+# fonts that ship with Windows and macOS. Nothing is downloaded.
+HAND_FONT = ('"LXGW WenKai", "霞鹜文楷", "LXGW WenKai Screen", "KaiTi", "楷体", "STKaiti", "Kaiti SC", '
+             '"Kaiti TC", "AR PL UKai CN", "AR PL UKai", "Noto Serif CJK SC", serif')
+
+def _font_dirs() -> list[Path]:
+    home = Path.home()
+    dirs = [home / ".fonts", home / ".local/share/fonts", Path("/usr/share/fonts"), Path("/usr/local/share/fonts"),
+            home / "Library/Fonts", Path("/Library/Fonts"), Path("/System/Library/Fonts"),
+            Path("C:/Windows/Fonts")]
+    if os.environ.get("LOCALAPPDATA"):
+        dirs.append(Path(os.environ["LOCALAPPDATA"]) / "Microsoft/Windows/Fonts")
+    return [d for d in dirs if d.is_dir()]
+
+
+def find_hand_font() -> tuple[str, Path | None, Path | None]:
+    """The handwriting font installed on this computer, for the Word file and the reportlab
+    fallback: (family name, regular file, bold file). LXGW WenKai first, then Kai (楷体)."""
+    found: dict[str, Path] = {}
+    for d in _font_dirs():
+        try:
+            for f in d.rglob("*"):
+                n = f.name.lower()
+                if n.startswith("lxgwwenkai-") and n.endswith((".ttf", ".otf")) and "mono" not in n:
+                    w = "bold" if "bold" in n else "regular" if ("regular" in n or "medium" in n) else ""
+                    if w and (w not in found or "regular" in n):
+                        found[w] = f
+                elif n in ("simkai.ttf", "ukai.ttc") and "kai" not in found:
+                    found["kai"] = f
+        except OSError:
+            continue
+    if "regular" in found:
+        return "LXGW WenKai", found["regular"], found.get("bold")
+    if "kai" in found:
+        return "KaiTi", found["kai"], None
+    return ("Kaiti SC" if sys.platform == "darwin" else "KaiTi"), None, None
+
+
+NOTEBOOK_CSS = """
+@page { size: A4; margin: 22mm 20mm 20mm; background: #fbf6ee url(%(bg)s) no-repeat 0 0 / 210mm 297mm;
+  @bottom-left { content: "%(course)s"; font: 8.5pt %(font)s; color: #9a8f83; }
+  @bottom-right { content: counter(page) " / " counter(pages); font: 8.5pt %(font)s; color: #9a8f83; } }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { font: 11.5pt/1.7 %(font)s; color: #2b2a28; margin: 0; }
+.box-h strong, h1 strong, h2 strong { background: none; }
+strong { font-weight: 700; background: linear-gradient(transparent 62%%, #ffe1ad 62%%, #ffe1ad 92%%, transparent 92%%); padding: 0 1px; }
+.kicker { text-align: center; font-size: 9.5pt; letter-spacing: .16em; color: #9a8f83; margin-bottom: 3mm; }
+.cover, .sec { text-align: center; break-inside: avoid; break-after: avoid; page-break-after: avoid; }
+.sec { break-before: page; page-break-before: always; }
+.sec.first { break-before: auto; page-break-before: auto; margin-top: 8mm; }
+.cover .kicker + h1 { margin-top: 0; }
+h1 { font-size: 27pt; line-height: 1.25; margin: 0 0 3mm; font-weight: 700; }
+h2 { font-size: 22pt; line-height: 1.3; margin: 0 0 3mm; font-weight: 700; }
+.sec.first .kicker { display: none; }
+.bar { width: 44mm; height: 2.6mm; border-radius: 2mm; background: #f6c89f; margin: 0 auto 8mm; }
+h3, h4 { font-size: 13pt; margin: 6mm 0 2mm; break-after: avoid; }
+p { margin: 0 0 2.5mm; } p.label { break-after: avoid; }
+ul, ol { margin: 0 0 2.5mm; padding-left: 6mm; } li { margin: .6mm 0; } li::marker { color: #3b7dd8; }
+p, li, td, th { overflow-wrap: break-word; }
+.box { background: rgba(255, 255, 255, .84); border-radius: 4.5mm; padding: 4.5mm 6mm 3mm; margin: 0 0 4.5mm;
+  box-shadow: 0 .8mm 2.6mm rgba(120, 100, 70, .10); break-inside: avoid; page-break-inside: avoid; }
+.box-h { display: flex; align-items: center; gap: 3mm; font-size: 13.5pt; font-weight: 700; margin-bottom: 1.8mm; }
+.box-h .t { flex: 1; }
+.dot { width: 7mm; height: 7mm; flex: none; border-radius: 50%%; background: #3b7dd8; color: #fff; font-size: 10pt;
+  display: flex; align-items: center; justify-content: center; }
+.chip { font-size: 9pt; font-weight: 400; color: #8a8178; background: #f3ede4; padding: .6mm 2.6mm; border-radius: 3mm; }
+.box.example { background: #fff8ec; border: 1.1pt dashed #3b7dd8; box-shadow: none; }
+.box.example .box-h .t, .box.test .box-h .t { color: #3b7dd8; }
+.box.test { background: #f1f6fd; box-shadow: none; }
+.box.answer { background: #f2f7ec; box-shadow: none; }
+.box.answer .box-h .t { color: #4f7a2c; }
+.box.tip { background: #fdf1e7; box-shadow: none; }
+.box.tip .box-h .t { color: #b54708; }
+code { font: 9.5pt %(mono)s; background: #f3ede4; padding: 0 2pt; border-radius: 2pt; font-variant-ligatures: none; }
+pre { font: 9pt/1.5 %(mono)s; background: rgba(243, 237, 228, .9); padding: 3mm 4mm; border-radius: 3mm; white-space: pre-wrap;
+  break-inside: avoid; margin: 1mm 0 3mm; font-variant-ligatures: none; }
+pre code { background: none; padding: 0; }
+blockquote { margin: 0 0 4mm; padding: 2.5mm 4mm; background: rgba(255, 255, 255, .7); border-left: 1.6mm solid #f6c89f;
+  border-radius: 2mm; color: #5d5650; }
+blockquote p { margin: 0; }
+table { border-collapse: collapse; width: 100%%; margin: 1mm 0 3mm; font-size: 10.5pt; background: rgba(255, 255, 255, .6); }
+th, td { border-bottom: .6pt solid #e7ddcf; padding: 1.6mm 3mm; text-align: left; vertical-align: top; }
+th { color: #8a8178; font-weight: 700; word-break: keep-all; }
+tr { break-inside: avoid; }
+hr { border: none; border-top: .8pt dashed #d8cbb8; margin: 5mm 0; }
+img { max-width: 100%%; max-height: 150mm; display: block; margin: 2mm auto 4mm; break-inside: avoid; border-radius: 2mm; }
+a { color: #3b7dd8; text-decoration: none; }
+.supp { color: #8a5a00; background: #fff1c9; padding: 0 1.5pt; border-radius: 2pt; }
+"""
+
+STYLES_AVAILABLE = ("notebook", "plain")
+
+
+def to_html(blocks: list[tuple], title: str, course: str, style: str = "notebook", font_file: Path | None = None) -> str:
+    esc_course = course.replace("\\", "\\\\").replace('"', '\\"')
+    if style == "plain":
+        body = "".join(block_html(b) for b in blocks)
+        css = PRINT_CSS % {"course": esc_course, "font": FONT, "mono": MONO}
+    else:
+        body = notebook_body(blocks, course)
+        bg = "data:image/svg+xml;base64," + base64.b64encode(NOTEBOOK_BG.encode()).decode()
+        font = HAND_FONT
+        face = ""
+        if font_file and font_file.exists():
+            # A font file the user chose, embedded from disk (never fetched).
+            fmt = {".ttf": "truetype", ".otf": "opentype", ".woff2": "woff2", ".woff": "woff"}.get(font_file.suffix.lower(), "truetype")
+            data = base64.b64encode(font_file.read_bytes()).decode()
+            face = (f"@font-face {{ font-family: 'EzStudy Hand'; src: url(data:font/{fmt};base64,{data}) "
+                    f"format('{fmt}'); }}\n")
+            font = "'EzStudy Hand', " + HAND_FONT
+        css = face + NOTEBOOK_CSS % {"course": esc_course, "font": font, "mono": MONO, "bg": bg}
     return (f"<!DOCTYPE html><html><head><meta charset='utf-8'><title>{html.escape(title)}</title>"
-            f"<style>{css}</style></head><body>{''.join(body)}</body></html>")
+            f"<style>{css}</style></head><body>{body}</body></html>")
 
 
 def find_chrome() -> str | None:
@@ -505,7 +747,8 @@ CJK_FONTS = [
 ]
 
 
-def pdf_reportlab(blocks: list[tuple], title: str, course: str, out: Path) -> bool:
+def pdf_reportlab(blocks: list[tuple], title: str, course: str, out: Path, style: str = "notebook",
+                  font_file: Path | None = None) -> bool:
     try:
         from reportlab.lib import colors
         from reportlab.lib.enums import TA_LEFT
@@ -514,13 +757,28 @@ def pdf_reportlab(blocks: list[tuple], title: str, course: str, out: Path) -> bo
         from reportlab.lib.units import mm
         from reportlab.pdfbase import pdfmetrics
         from reportlab.pdfbase.ttfonts import TTFont
-        from reportlab.platypus import (HRFlowable, Image, ListFlowable, ListItem, Paragraph, SimpleDocTemplate,
+        from reportlab.platypus import (HRFlowable, Image, KeepTogether, PageBreak, Paragraph, SimpleDocTemplate,
                                         Spacer, Table, TableStyle, XPreformatted)
     except ImportError:
         return False
 
+    notebook = style == "notebook"
     font = None
-    for path in CJK_FONTS:
+    if notebook:
+        # Handwriting font: the --font file (.ttf/.otf), else LXGW WenKai / Kai found on this computer.
+        _, reg, bold = find_hand_font()
+        if font_file and font_file.suffix.lower() in (".ttf", ".otf"):
+            reg, bold = font_file, None
+        if reg:
+            try:
+                pdfmetrics.registerFont(TTFont("EzHand", str(reg), subfontIndex=0) if str(reg).endswith(".ttc")
+                                        else TTFont("EzHand", str(reg)))
+                font = "EzHand"
+                if bold:
+                    pdfmetrics.registerFont(TTFont("EzHand-Bold", str(bold)))
+            except Exception:  # noqa: BLE001 - fall back to the plain CJK font
+                font = None
+    for path in ([] if font else CJK_FONTS):
         if Path(path).exists():
             try:
                 pdfmetrics.registerFont(TTFont("EzSans", path, subfontIndex=0) if path.endswith(".ttc")
@@ -534,12 +792,14 @@ def pdf_reportlab(blocks: list[tuple], title: str, course: str, out: Path) -> bo
         pdfmetrics.registerFont(UnicodeCIDFont("STSong-Light"))
         font = "STSong-Light"
     from reportlab.lib.fonts import addMapping
+    bold_font = "EzHand-Bold" if font == "EzHand" and "EzHand-Bold" in pdfmetrics.getRegisteredFontNames() else font
     for b, i in ((0, 0), (1, 0), (0, 1), (1, 1)):
-        addMapping(font, b, i, font)
+        addMapping(font, b, i, bold_font if b else font)
     mono = "Courier"
 
     hexc = lambda k: colors.HexColor("#" + C[k])  # noqa: E731
-    base = ParagraphStyle("base", fontName=font, fontSize=10.5, leading=16, textColor=hexc("text"),
+    base = ParagraphStyle("base", fontName=font, fontSize=11 if notebook else 10.5, leading=17.5 if notebook else 16,
+                          textColor=colors.HexColor("#" + NB["text"]) if notebook else hexc("text"),
                           spaceAfter=6, alignment=TA_LEFT, wordWrap="CJK")
     st = {
         "h1": ParagraphStyle("h1", parent=base, keepWithNext=1, fontSize=20, leading=26, spaceAfter=4),
@@ -568,9 +828,10 @@ def pdf_reportlab(blocks: list[tuple], title: str, course: str, out: Path) -> bo
             out.append(s)
         return "".join(out)
 
-    story = []
-    width = A4[0] - 40 * mm
-    for b in blocks:
+    full_width = A4[0] - 40 * mm
+
+    def flow(b: tuple, width: float = full_width) -> list:
+        story: list = []
         kind = b[0]
         if kind == "h":
             level = min(b[1], 4)
@@ -645,16 +906,115 @@ def pdf_reportlab(blocks: list[tuple], title: str, course: str, out: Path) -> bo
                 w, h = size
                 scale = min(1.0, width / (w * 0.75)) * 0.75
                 story += [Image(str(b[1]), width=w * scale, height=h * scale), Spacer(1, 6)]
+        return story
+
+    def notebook_story() -> list:
+        from reportlab.lib.enums import TA_CENTER
+        kick = ParagraphStyle("kick", parent=base, alignment=TA_CENTER, fontSize=9, leading=12,
+                              textColor=nb("muted"), spaceAfter=3, keepWithNext=1)
+        big = {1: ParagraphStyle("nb1", parent=base, alignment=TA_CENTER, fontName=bold_font, fontSize=26, leading=32,
+                                 spaceAfter=2, keepWithNext=1),
+               2: ParagraphStyle("nb2", parent=base, alignment=TA_CENTER, fontName=bold_font, fontSize=21, leading=27,
+                                 spaceAfter=2, keepWithNext=1)}
+        head_st = ParagraphStyle("boxh", parent=base, fontName=bold_font, fontSize=13, leading=18, spaceAfter=0)
+        chip_st = ParagraphStyle("chip", parent=base, fontSize=8.5, leading=11, textColor=nb("chip_text"), spaceAfter=0,
+                                 alignment=2)
+        dot_st = ParagraphStyle("dot", parent=base, fontName=bold_font, fontSize=10, leading=13, alignment=TA_CENTER,
+                                textColor=colors.white, spaceAfter=0)
+        story: list = []
+
+        def bar() -> Table:
+            t = Table([[""]], colWidths=[44 * mm], rowHeights=[2.6 * mm])
+            t.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), nb("bar")), ("ROUNDEDCORNERS", [1.3 * mm] * 4)]))
+            t.hAlign = "CENTER"
+            t.keepWithNext = 1
+            return t
+
+        for item in notebook_layout(blocks):
+            if item[0] in ("cover", "sec"):
+                if item[0] == "sec" and not item[2]:
+                    story.append(PageBreak())
+                if not (item[0] == "sec" and item[2]):
+                    story.append(Paragraph(html.escape(course), kick))
+                else:
+                    story.append(Spacer(1, 8 * mm))
+                story += [Paragraph(rl(item[1]), big[1 if item[0] == "cover" else 2]), Spacer(1, 2 * mm), bar(),
+                          Spacer(1, 7 * mm)]
+                story[-1].keepWithNext = 1
+            elif item[0] == "box":
+                _, kind, number, title_runs, page, body = item
+                fill, line, btype, tcolor = BOX_STYLE[kind]
+                inner = full_width - 12 * mm
+                hs = ParagraphStyle(f"bh-{kind}", parent=head_st, textColor=colors.HexColor("#" + tcolor))
+                cells, widths = [], []
+                if number:
+                    d = Table([[Paragraph(str(number), dot_st)]], colWidths=[6.5 * mm], rowHeights=[6.5 * mm])
+                    d.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), nb("accent")),
+                                           ("ROUNDEDCORNERS", [3.25 * mm] * 4), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                                           ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                                           ("TOPPADDING", (0, 0), (-1, -1), 0), ("BOTTOMPADDING", (0, 0), (-1, -1), 0)]))
+                    cells.append(d)
+                    widths.append(9 * mm)
+                chip_w = 26 * mm if page else 0
+                cells.append(Paragraph(rl(title_runs), hs))
+                widths.append(inner - sum(widths) - chip_w)
+                if page:
+                    cells.append(Paragraph(f'<font backColor="#{NB["chip"]}">&nbsp;{html.escape(page)}&nbsp;</font>', chip_st))
+                    widths.append(chip_w)
+                h = Table([cells], colWidths=widths)
+                h.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                                       ("RIGHTPADDING", (0, 0), (-1, -1), 0), ("TOPPADDING", (0, 0), (-1, -1), 0),
+                                       ("BOTTOMPADDING", (0, 0), (-1, -1), 2 * mm)]))
+                rows = [[h]] + [[f] for b in body for f in flow(b, inner)]
+                t = Table(rows, colWidths=[full_width])
+                cmds = [("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#" + fill)),
+                        ("LEFTPADDING", (0, 0), (-1, -1), 6 * mm), ("RIGHTPADDING", (0, 0), (-1, -1), 6 * mm),
+                        ("TOPPADDING", (0, 0), (-1, -1), 0), ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+                        ("TOPPADDING", (0, 0), (-1, 0), 4.5 * mm), ("BOTTOMPADDING", (0, -1), (-1, -1), 3 * mm),
+                        ("ROUNDEDCORNERS", [4.5 * mm] * 4)]
+                if btype == "dashed":
+                    cmds.append(("BOX", (0, 0), (-1, -1), 1.1, colors.HexColor("#" + line), None, (3, 2)))
+                t.setStyle(TableStyle(cmds))
+                story += [KeepTogether([t]), Spacer(1, 4.5 * mm)]
+            else:
+                story += flow(item[1])
+        return story
+
+    nb = lambda k: colors.HexColor("#" + NB[k])  # noqa: E731
 
     def footer(canvas, doc):
         canvas.saveState()
+        if notebook:
+            # paper, dot grid and three soft corner shapes (same as the HTML background)
+            pw, ph = A4
+            canvas.setFillColor(nb("paper"))
+            canvas.rect(0, 0, pw, ph, stroke=0, fill=1)
+            canvas.setFillColor(nb("dots"))
+            step = 6 * mm
+            yy = ph - 1 * mm
+            while yy > 0:
+                xx = 1 * mm
+                while xx < pw:
+                    canvas.circle(xx, yy, 0.35 * mm, stroke=0, fill=1)
+                    xx += step
+                yy -= step
+            canvas.setFillAlpha(0.8)
+            canvas.setFillColor(nb("peach"))
+            canvas.circle(pw - 10 * mm, ph - 8 * mm, 32 * mm, stroke=0, fill=1)
+            canvas.setFillColor(nb("blue"))
+            canvas.circle(6 * mm, 5 * mm, 28 * mm, stroke=0, fill=1)
+            canvas.setFillAlpha(1)
         canvas.setFont(font, 8)
-        canvas.setFillColor(hexc("faint"))
+        canvas.setFillColor(nb("muted") if notebook else hexc("faint"))
         canvas.drawString(20 * mm, 12 * mm, course[:90])
         canvas.drawRightString(A4[0] - 20 * mm, 12 * mm, str(doc.page))
         canvas.restoreState()
 
-    doc = SimpleDocTemplate(str(out), pagesize=A4, leftMargin=20 * mm, rightMargin=20 * mm, topMargin=20 * mm,
+    if notebook:
+        story = notebook_story()
+    else:
+        story = [f for b in blocks for f in flow(b)]
+    doc = SimpleDocTemplate(str(out), pagesize=A4, leftMargin=20 * mm, rightMargin=20 * mm, topMargin=22 * mm,
                             bottomMargin=22 * mm, title=title)
     doc.build(story, onFirstPage=footer, onLaterPages=footer)
     return out.exists()
@@ -674,7 +1034,7 @@ def x(s: str) -> str:
     return html.escape(s, quote=True)
 
 
-def _rpr(st: frozenset = frozenset(), color: str | None = None, shade: str | None = None) -> str:
+def _rpr(st: frozenset = frozenset(), color: str | None = None, shade: str | None = None, mark: bool = False) -> str:
     parts = []
     if "code" in st:
         parts.append(f'<w:rFonts w:ascii="{CODE_FONT}" w:hAnsi="{CODE_FONT}" w:eastAsia="{EAST}"/>')
@@ -686,13 +1046,32 @@ def _rpr(st: frozenset = frozenset(), color: str | None = None, shade: str | Non
         parts.append(f'<w:color w:val="{color}"/>')
     if "code" in st:
         parts.append('<w:sz w:val="19"/>')
+    if mark and "b" in st and "code" not in st:
+        parts.append(f'<w:u w:val="thick" w:color="{NB["mark"]}"/>')   # a highlighter stroke under key words
     if shade or "code" in st:
         parts.append(f'<w:shd w:val="clear" w:color="auto" w:fill="{shade or C["surface"]}"/>')
     return f"<w:rPr>{''.join(parts)}</w:rPr>" if parts else ""
 
 
+# Notebook palette (shared by the Word file and the reportlab fallback; the HTML has the same values).
+NB = {"paper": "FBF6EE", "dots": "DDD2C2", "peach": "F9DCC2", "blue": "D4E4F7", "green": "E6EFD6",
+      "bar": "F6C89F", "mark": "F6C89F", "accent": "3B7DD8", "muted": "9A8F83", "chip": "F3EDE4", "chip_text": "8A8178",
+      "card": "FFFFFF", "card_line": "EFE5D6", "example": "FFF8EC", "test": "F1F6FD", "answer": "F2F7EC", "tip": "FDF1E7",
+      "answer_text": "4F7A2C", "tip_text": "B54708", "text": "2B2A28"}
+BOX_STYLE = {   # kind: (fill, border colour, border type, title colour)
+    "card": (NB["card"], NB["card_line"], "single", NB["text"]),
+    "example": (NB["example"], NB["accent"], "dashed", NB["accent"]),
+    "test": (NB["test"], NB["test"], "single", NB["accent"]),
+    "answer": (NB["answer"], NB["answer"], "single", NB["answer_text"]),
+    "tip": (NB["tip"], NB["tip"], "single", NB["tip_text"]),
+}
+
+
 class Docx:
-    def __init__(self):
+    def __init__(self, notebook: bool = False, hand_font: str | None = None):
+        self.notebook = notebook
+        self.hand_font = hand_font
+        self.mark = notebook
         self.body: list[str] = []
         self.rels: list[tuple[str, str, str, bool]] = []   # id, type, target, external
         self.media: list[tuple[str, bytes]] = []
@@ -714,7 +1093,7 @@ class Docx:
                     continue
                 supp = k % 2 == 1
                 color = C["warn"] if supp else (C["accent"] if href else base_color)
-                xml += (f'<w:r>{_rpr(st, color, C["warn_bg"] if supp else None)}'
+                xml += (f'<w:r>{_rpr(st, color, C["warn_bg"] if supp else None, self.mark)}'
                         f'<w:t xml:space="preserve">{x(piece)}</w:t></w:r>')
             if href and re.match(r"^(https?:|mailto:)", href):
                 rid = self.rel("http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink", href, True)
@@ -754,8 +1133,7 @@ class Docx:
             f'<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic>'
             f'</wp:inline></w:drawing></w:r>', extra_ppr='<w:jc w:val="center"/>')
 
-    def table(self, head: list, rows: list) -> None:
-        width = 9000
+    def table(self, head: list, rows: list, width: int = 9000) -> None:
         widths = [max(500, int(width * w)) for w in col_weights(head, rows)]
         grid = "".join(f'<w:gridCol w:w="{w}"/>' for w in widths)
 
@@ -776,7 +1154,7 @@ class Docx:
             f'<w:tblGrid>{grid}</w:tblGrid>{row(head, True)}{"".join(row(r) for r in rows)}</w:tbl>')
         self.para("", "Spacer")
 
-    def build(self, blocks: list[tuple]) -> None:
+    def build(self, blocks: list[tuple], table_width: int = 9000) -> None:
         for b in blocks:
             kind = b[0]
             if kind == "h":
@@ -797,19 +1175,88 @@ class Docx:
                 for p in b[1]:
                     self.para(self.runs(p, C["muted"]), "Quote")
             elif kind == "table":
-                self.table(b[1], b[2])
+                self.table(b[1], b[2], table_width)
             elif kind == "hr":
                 self.para("", None, f'<w:pBdr><w:bottom w:val="single" w:sz="4" w:space="1" w:color="{C["line"]}"/></w:pBdr>')
             elif kind == "img":
                 if Path(b[1]).exists():
                     self.image(Path(b[1]), b[2])
 
+    # ---- notebook look: paper page, centred titles, one card per point
+    TEXT_W = 9412   # A4 width minus 2 x 1247 twips margins
+
+    def _title_block(self, runs: list[Run], course: str, level: int, page_break: bool, kicker: bool = True) -> None:
+        kick_ppr = '<w:jc w:val="center"/><w:spacing w:before="0" w:after="60"/><w:keepNext/>'
+        if page_break:
+            kick_ppr = "<w:pageBreakBefore/>" + kick_ppr
+        self.para("" if not kicker else f'<w:r><w:rPr><w:color w:val="{NB["muted"]}"/><w:spacing w:val="30"/><w:sz w:val="18"/></w:rPr>'
+                  f'<w:t xml:space="preserve">{x(course)}</w:t></w:r>', None, kick_ppr)
+        self.mark = False
+        size = 54 if level == 1 else 44
+        inner = self.runs(runs).replace("<w:r><w:rPr>", f'<w:r><w:rPr><w:b/><w:sz w:val="{size}"/>').replace(
+            "<w:r><w:t", f'<w:r><w:rPr><w:b/><w:sz w:val="{size}"/></w:rPr><w:t')
+        self.mark = True
+        self.para(inner, "Title" if level == 1 else "Heading1",
+                  '<w:keepNext/><w:jc w:val="center"/><w:spacing w:before="0" w:after="40"/>')
+        side = (self.TEXT_W - 2500) // 2   # a short centred bar under the title
+        self.para("", None, f'<w:pBdr><w:bottom w:val="single" w:sz="24" w:space="1" w:color="{NB["bar"]}"/></w:pBdr>'
+                            f'<w:spacing w:before="0" w:after="360" w:line="160" w:lineRule="exact"/>'
+                            f'<w:ind w:left="{side}" w:right="{side}"/>')
+
+    def _card(self, kind: str, number: int | None, title: list[Run], page: str, body: list[tuple]) -> None:
+        fill, line, btype, tcolor = BOX_STYLE[kind]
+        pad = 260
+        inner_w = self.TEXT_W - 2 * pad
+        head = ""
+        if number:
+            head += (f'<w:r><w:rPr><w:b/><w:color w:val="FFFFFF"/><w:sz w:val="20"/>'
+                     f'<w:shd w:val="clear" w:color="auto" w:fill="{NB["accent"]}"/></w:rPr>'
+                     f'<w:t xml:space="preserve"> {number} </w:t></w:r><w:r><w:t xml:space="preserve">  </w:t></w:r>')
+        self.mark = False
+        head += self.runs(title, tcolor).replace("<w:r><w:rPr>", '<w:r><w:rPr><w:b/><w:sz w:val="26"/>').replace(
+            "<w:r><w:t", '<w:r><w:rPr><w:b/><w:sz w:val="26"/></w:rPr><w:t')
+        self.mark = True
+        if page:
+            head += (f'<w:r><w:tab/></w:r><w:r><w:rPr><w:color w:val="{NB["chip_text"]}"/><w:sz w:val="17"/>'
+                     f'<w:shd w:val="clear" w:color="auto" w:fill="{NB["chip"]}"/></w:rPr>'
+                     f'<w:t xml:space="preserve"> {x(page)} </w:t></w:r>')
+        outer, self.body = self.body, []
+        self.para(head, None, f'<w:keepNext/><w:tabs><w:tab w:val="right" w:pos="{inner_w}"/></w:tabs>'
+                              '<w:spacing w:before="0" w:after="100"/>')
+        self.build(body, inner_w - 100)
+        if not self.body[-1].startswith("<w:p>") and not self.body[-1].startswith("<w:p "):
+            self.para("", "Spacer")   # a table cell must end with a paragraph
+        cell, self.body = "".join(self.body), outer
+        borders = "".join(f'<w:{side} w:val="{btype}" w:sz="{8 if btype == "dashed" else 6}" w:space="0" w:color="{line}"/>'
+                          for side in ("top", "left", "bottom", "right"))
+        self.body.append(
+            f'<w:tbl><w:tblPr><w:tblW w:w="{self.TEXT_W}" w:type="dxa"/><w:tblLayout w:type="fixed"/>'
+            f'<w:tblBorders>{borders}</w:tblBorders>'
+            f'<w:tblCellMar><w:top w:w="180" w:type="dxa"/><w:left w:w="{pad}" w:type="dxa"/>'
+            f'<w:bottom w:w="100" w:type="dxa"/><w:right w:w="{pad}" w:type="dxa"/></w:tblCellMar></w:tblPr>'
+            f'<w:tblGrid><w:gridCol w:w="{self.TEXT_W}"/></w:tblGrid>'
+            f'<w:tr><w:trPr><w:cantSplit/></w:trPr><w:tc><w:tcPr><w:tcW w:w="{self.TEXT_W}" w:type="dxa"/>'
+            f'<w:shd w:val="clear" w:color="auto" w:fill="{fill}"/></w:tcPr>{cell}</w:tc></w:tr></w:tbl>')
+        self.para("", None, '<w:spacing w:before="0" w:after="0" w:line="220" w:lineRule="exact"/>')
+
+    def build_notebook(self, blocks: list[tuple], course: str) -> None:
+        for item in notebook_layout(blocks):
+            if item[0] == "cover":
+                self._title_block(item[1], course, 1, False)
+            elif item[0] == "sec":
+                self._title_block(item[1], course, 2, not item[2], kicker=not item[2])
+            elif item[0] == "box":
+                self._card(*item[1:])
+            else:
+                self.build([item[1]])
+
     def save(self, out: Path, title: str, course: str) -> None:
         footer_rid = self.rel("http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer", "footer1.xml")
         sect = (f'<w:sectPr><w:footerReference w:type="default" r:id="{footer_rid}"/>'
                 '<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1247" w:right="1247" w:bottom="1247" w:left="1247" '
                 'w:header="709" w:footer="567" w:gutter="0"/></w:sectPr>')
-        document = (f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document {W_NS}><w:body>'
+        bg = f'<w:background w:color="{NB["paper"]}"/>' if self.notebook else ""
+        document = (f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document {W_NS}>{bg}<w:body>'
                     f'{"".join(self.body)}{sect}</w:body></w:document>')
         footer = (f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr {W_NS}><w:p><w:pPr><w:pStyle w:val="Footer"/>'
                   f'<w:tabs><w:tab w:val="right" w:pos="9356"/></w:tabs></w:pPr>'
@@ -831,9 +1278,10 @@ class Docx:
             z.writestr("_rels/.rels", ROOT_RELS)
             z.writestr("docProps/core.xml", CORE % {"title": x(title)})
             z.writestr("word/document.xml", document)
-            z.writestr("word/styles.xml", STYLES)
+            z.writestr("word/styles.xml", styles_xml(self.hand_font if self.notebook else None))
             z.writestr("word/numbering.xml", numbering_xml(self.nums))
-            z.writestr("word/settings.xml", SETTINGS)
+            z.writestr("word/settings.xml", SETTINGS.replace("<w:defaultTabStop", "<w:displayBackgroundShape/><w:defaultTabStop")
+                       if self.notebook else SETTINGS)
             z.writestr("word/footer1.xml", footer)
             z.writestr("word/_rels/document.xml.rels", rels)
             for name, data in self.media:
@@ -905,6 +1353,18 @@ STYLES = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
           + '</w:styles>')
 
 
+def styles_xml(hand_font: str | None = None) -> str:
+    """The Word styles; with a handwriting font (notebook look) it becomes the body font, a size larger."""
+    if not hand_font:
+        return STYLES
+    f = x(hand_font)
+    return (STYLES.replace(f'<w:rFonts w:ascii="{LATIN}" w:hAnsi="{LATIN}" w:eastAsia="{EAST}" w:cs="{LATIN}"/>',
+                           f'<w:rFonts w:ascii="{f}" w:hAnsi="{f}" w:eastAsia="{f}" w:cs="{f}"/>', 1)
+            .replace(f'<w:color w:val="{C["text"]}"/><w:sz w:val="21"/><w:szCs w:val="21"/>',
+                     f'<w:color w:val="{NB["text"]}"/><w:sz w:val="23"/><w:szCs w:val="23"/>', 1)
+            .replace('w:line="336"', 'w:line="360"', 1))
+
+
 def numbering_xml(nums: list[str]) -> str:
     abstract = (
         '<w:abstractNum w:abstractNumId="0"><w:multiLevelType w:val="hybridMultilevel"/>'
@@ -939,6 +1399,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--title", help="document title (default: the first # heading)")
     parser.add_argument("--course", help="footer text (default: the title)")
     parser.add_argument("--engine", choices=["auto", "chrome", "reportlab"], default="auto")
+    parser.add_argument("--style", choices=STYLES_AVAILABLE, default="notebook",
+                        help="notebook (default): paper background, a centred title per section, numbered cards; "
+                             "plain: a simple document")
+    parser.add_argument("--font", type=Path, metavar="FILE",
+                        help="a .ttf/.otf/.woff2 font on this computer to use instead of the built-in handwriting "
+                             "font list (embedded in the PDF; never downloaded)")
     parser.add_argument("--preview", type=Path, metavar="DIR",
                         help="render the first pages of the PDF / Word file to PNG here, to look at before sending")
     parser.add_argument("--lint-only", action="store_true", help="only check the Markdown, write nothing")
@@ -967,7 +1433,7 @@ def main(argv: list[str] | None = None) -> int:
         blocks, notes = render_mermaid(blocks, work)
         for n in notes:
             print(f"NOTE: {n}")
-        page = to_html(blocks, title, course)
+        page = to_html(blocks, title, course, args.style, args.font)
         if args.html:
             args.html.write_text(page, encoding="utf-8")
             print(f"wrote {args.html}")
@@ -977,7 +1443,7 @@ def main(argv: list[str] | None = None) -> int:
             done = None
             if args.engine in ("auto", "chrome") and pdf_chrome(page, args.pdf.resolve(), work):
                 done = "Chrome"
-            elif args.engine in ("auto", "reportlab") and pdf_reportlab(blocks, title, course, args.pdf):
+            elif args.engine in ("auto", "reportlab") and pdf_reportlab(blocks, title, course, args.pdf, args.style, args.font):
                 done = "reportlab"
             if done:
                 print(f"wrote {args.pdf} (engine: {done})")
@@ -989,8 +1455,12 @@ def main(argv: list[str] | None = None) -> int:
                 status = 1
         if args.docx:
             args.docx.parent.mkdir(parents=True, exist_ok=True)
-            doc = Docx()
-            doc.build(blocks)
+            if args.style == "notebook":
+                doc = Docx(notebook=True, hand_font=find_hand_font()[0])
+                doc.build_notebook(blocks, course)
+            else:
+                doc = Docx()
+                doc.build(blocks)
             doc.save(args.docx, title, course)
             print(f"wrote {args.docx}")
     if args.preview:

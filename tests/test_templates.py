@@ -337,8 +337,10 @@ class ExportLayoutTest(unittest.TestCase):
         self.assertEqual(export_notes.lint_markdown(md, export_notes.parse_markdown(md, Path("."))), [])
 
     def test_headings_and_labels_keep_with_next(self):
-        html = export_notes.to_html(export_notes.parse_markdown("# T\n\n**答案**\n\n- a\n", Path(".")), "T", "c")
+        blocks = export_notes.parse_markdown("# T\n\n**答案**\n\n- a\n", Path("."))
+        html = export_notes.to_html(blocks, "T", "c", "plain")
         self.assertIn('<p class="label">', html)
+        self.assertIn("break-inside: avoid", export_notes.to_html(blocks, "T", "c"))
         self.assertIn("break-inside: avoid", html)
         self.assertTrue(export_notes.is_label(export_notes.parse_inline("自测：")))
         self.assertFalse(export_notes.is_label(export_notes.parse_inline("A normal sentence.")))
@@ -349,6 +351,114 @@ class ExportLayoutTest(unittest.TestCase):
         widths = [int(x) for x in re.findall(r'gridCol w:w="(\d+)"', doc.body[0])]
         self.assertGreater(widths[0], widths[1])
         self.assertIn('tblLayout w:type="fixed"', doc.body[0])
+
+
+
+NOTEBOOK_MD = """# 操作系统 · 临考笔记
+
+## 时间块 1
+
+**周转时间** · p.2
+
+- 记法：**周转 = 完成 − 到达**
+
+### 等待时间 · p.2-3
+
+- 易错：只算第一次等待
+
+**这是一句很长的普通句子，开头加粗但不是卡片标题**，后面还有很多很多很多很多很多很多解释文字。
+
+**自测**：（答案在下方）
+
+1. 算平均等待时间
+
+## 时间块 2
+
+**甘特图画法** · 补充·待核实（课件没有讲）
+
+- 记法：先画甘特图
+"""
+
+
+class NotebookStyleTest(unittest.TestCase):
+    """The default "notebook" look: a section per ##, numbered cards with page chips."""
+
+    def setUp(self):
+        self.blocks = export_notes.parse_markdown(NOTEBOOK_MD, Path("."))
+
+    def test_layout_groups_sections_and_cards(self):
+        items = export_notes.notebook_layout(self.blocks)
+        kinds = [i[0] for i in items]
+        self.assertEqual(kinds[:3], ["cover", "sec", "box"])
+        boxes = [i for i in items if i[0] == "box"]
+        self.assertEqual([(b[1], b[2], b[4]) for b in boxes],
+                         [("card", 1, "p.2"), ("card", 2, "p.2-3"), ("test", None, ""), ("card", 1, "补充·待核实")])
+        self.assertEqual(export_notes.plain(boxes[0][3]).strip(), "周转时间")
+        # the long bold-led sentence is card content, not a new card
+        self.assertTrue(any(b[0] == "p" for b in boxes[1][5]))
+        title, page = export_notes.card_head(export_notes.parse_markdown("**周转时间**：完成 − 到达\n", Path("."))[0]) or (None, None)
+        self.assertIsNone(title)                                         # a definition line stays a line
+        self.assertTrue([i for i in items if i[0] == "sec"][0][2])        # first section: no page break
+
+    def test_html_has_sections_cards_and_chips(self):
+        html = export_notes.to_html(self.blocks, "T", "c")
+        self.assertEqual(html.count('class="sec'), 2)
+        self.assertIn('class="sec first"', html)
+        self.assertIn('<span class="dot">2</span>', html)
+        self.assertIn('<span class="chip">p.2-3</span>', html)
+        self.assertIn('class="box test"', html)
+        self.assertIn("LXGW WenKai", html)
+        self.assertNotIn("http", html.split("<body>")[0].replace("http://www.w3.org/2000/svg", ""))  # nothing fetched
+
+    def test_font_file_is_embedded_not_fetched(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            f = Path(tmp) / "hand.ttf"
+            f.write_bytes(b"\0\1\0\0fake")
+            html = export_notes.to_html(self.blocks, "T", "c", "notebook", f)
+        self.assertIn("font-family: 'EzStudy Hand'; src: url(data:font/truetype;base64,", html)
+
+    def test_docx_notebook(self):
+        doc = export_notes.Docx(notebook=True, hand_font="LXGW WenKai")
+        doc.build_notebook(self.blocks, "c")
+        body = "".join(doc.body)
+        self.assertEqual(body.count("<w:pageBreakBefore/>"), 1)            # second section only
+        self.assertEqual(body.count("<w:cantSplit/>"), 4)                 # four cards
+        self.assertIn('w:val="dashed"', "".join(self._card_xml("例题 1")))   # example box
+        self.assertIn('<w:u w:val="thick"', body)                         # highlighter under key words
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "n.docx"
+            doc.save(out, "T", "c")
+            with zipfile.ZipFile(out) as z:
+                self.assertIn('<w:background w:color="FBF6EE"/>', z.read("word/document.xml").decode())
+                self.assertIn('w:eastAsia="LXGW WenKai"', z.read("word/styles.xml").decode())
+                self.assertIn("<w:displayBackgroundShape/>", z.read("word/settings.xml").decode())
+
+    def _card_xml(self, title):
+        doc = export_notes.Docx(notebook=True, hand_font="KaiTi")
+        doc.build_notebook(export_notes.parse_markdown(f"# T\n\n**{title}**\n\n- x\n", Path(".")), "c")
+        return doc.body
+
+    def test_lint_asks_for_cards(self):
+        md = "# T\n\n## A\n\nOne.\n\nTwo.\n\nThree.\n\n## B\n\n### Point · p.1\n\nOne.\n\nTwo.\n\nThree.\n"
+        text = " | ".join(export_notes.lint_markdown(md, export_notes.parse_markdown(md, Path("."))))
+        self.assertIn("section 'A'", text)
+        self.assertNotIn("section 'B'", text)
+
+    def test_plain_docx_unchanged(self):
+        doc = export_notes.Docx()
+        doc.build(self.blocks)
+        self.assertNotIn("<w:pageBreakBefore/>", "".join(doc.body))
+        self.assertIs(export_notes.styles_xml(None), export_notes.STYLES)
+
+    def test_reportlab_notebook(self):
+        try:
+            import reportlab  # noqa: F401
+        except ImportError:
+            self.skipTest("reportlab not installed")
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "n.pdf"
+            self.assertTrue(export_notes.pdf_reportlab(self.blocks, "T", "c", out))
+            self.assertGreater(out.stat().st_size, 1000)
 
 
 if __name__ == "__main__":

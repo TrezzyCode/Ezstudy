@@ -16,6 +16,10 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - PDF / Word export rules: `SKILL.md` step 7 and `references/export.md` now require `export_notes.py` for every PDF and Word file (no general document skills, pandoc or hand-written converters), define how export-ready Markdown is written, and require looking at page previews before sending.
 - `export_notes.py --lint-only` and automatic `LAYOUT:` warnings (too many table columns, long cells or code lines, several titles, raw HTML, chat lines left in the notes); `--preview DIR` renders the first pages of the PDF and Word file to PNG.
 
+- Notebook PDF / Word style (default, `--style notebook`; `--style plain` keeps the old look): paper background with a dot grid and soft corner shapes, a centred title per `##` section on its own page, one numbered card per `###` point with its page as a tag, dashed example boxes and coloured self-test / answer / pitfall boxes, a highlighter stroke under bold key words. Same layout in Chrome PDF, the reportlab fallback and Word.
+- Handwriting-style font: LXGW WenKai (霞鹜文楷) when installed, otherwise Kai (楷体); never downloaded. `--font FILE` embeds a font the user points to.
+- Lint: warns when a section is a wall of paragraphs instead of `###` points. Examples rewritten as point cards.
+
 ### Fixed (export layout, found by a stress test)
 - Table columns were equal width, so short columns split words ("O(n^2)", "稳定") while long text was squeezed; widths now follow the content (PDF via reportlab and Word).
 - A `##` heading could be cut in half at the foot of a page (Chrome PDF); headings and labels such as "答案" now stay with the next block in all three engines.

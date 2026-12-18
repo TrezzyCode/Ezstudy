@@ -62,7 +62,7 @@ npx skills add TrezzyCode/Ezstudy        # 或者把 skills/ezstudy 复制到 ~/
 | ![TCP 时序图](examples/net-quickstart/screenshots/tcp-lifecycle.png) | ![长期计划](examples/os-scheduling/screenshots/long-plan-gantt.png) |
 | **流程 / 时序图**（Mermaid） | **学习计划**与间隔复习 |
 
-笔记可以导出成不晃眼的 PDF 和 Word（[PDF 样例](examples/os-scheduling/visuals/cram-notes.pdf)）。带调用栈的逐行代码跟踪见 [examples/templates](examples/templates/)。
+笔记可以导出成不晃眼的「纸张手账」风格 PDF 和 Word：每节一个居中大标题，每个知识点一张带页码的卡片，例题和自测单独成框，电脑上装了手写风字体（霞鹜文楷 / 楷体）就会用上（[PDF 样例](examples/os-scheduling/visuals/cram-notes.pdf)）。带调用栈的逐行代码跟踪见 [examples/templates](examples/templates/)。
 
 ## 示例
 
