@@ -284,6 +284,10 @@ def lint_markdown(src: str, blocks: list[tuple]) -> list[str]:
             if longest > LINT_LIMITS["code_line"]:
                 out.append(f"code block has a {longest}-character line; break lines at about "
                            f"{LINT_LIMITS['code_line']} characters")
+        elif b[0] == "h" and b[1] == 3:
+            title, page = card_head(b)
+            if page and not plain(title).strip():
+                out.append(f"heading '### {page}' has no card title. Add a topic before the citation.")
         elif b[0] == "h" and b[1] > LINT_LIMITS["heading_depth"] + 1:
             out.append(f"heading level {b[1]} ('{plain(b[2])[:30]}'); use # to ###, deeper levels print like body text")
         elif b[0] == "img" and not Path(b[1]).exists():
