@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EzStudy · Steps</title>
+<style>
+/*EZSTUDY_BASE_CSS*/
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; }
+@media (max-width: 760px) { .layout { grid-template-columns: 1fr; } }
+.stage { background: var(--surface); border-radius: var(--radius); padding: 24px 16px; min-height: 160px; overflow-x: auto; }
+.caption { margin: 14px 0 0; font-size: 15px; min-height: 1.6em; }
+.counter { color: var(--muted); font: 13px var(--mono); margin-left: auto; }
+/* array */
+.arr { display: flex; gap: 6px; justify-content: center; flex-wrap: nowrap; }
+.cell { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 44px; }
+.box { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 6px; font: 600 16px var(--mono);
+  background: var(--bg); border: 1.5px solid var(--line); transition: background .15s, border-color .15s; }
+.idx { color: var(--faint); font: 11px var(--mono); }
+.ptr { color: var(--accent); font: 600 11px var(--mono); min-height: 1.3em; }
+.cell.out .box { opacity: .35; }
+.cell.sorted .box { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); }
+.cell.compare .box { border-color: var(--accent); background: var(--accent-bg); }
+.cell.swap .box { border-color: var(--high); background: var(--high-bg); color: var(--high); }
+.cell.pivot .box { border-style: dashed; border-color: var(--high); }
+.cell.found .box { border-color: var(--ok); background: var(--ok-bg); color: var(--ok); border-width: 2.5px; }
+/* graph */
+svg.graph { width: 100%; max-width: 520px; height: auto; display: block; margin: 0 auto; }
+.graph line { stroke: var(--faint); stroke-width: 1.5; }
+.graph line.active { stroke: var(--accent); stroke-width: 3; }
+.graph circle { fill: var(--bg); stroke: var(--faint); stroke-width: 1.5; }
+.graph .visited circle { fill: var(--ok-bg); stroke: var(--ok); }
+.graph .frontier circle { fill: var(--mid-bg); stroke: var(--mid); stroke-dasharray: 4 3; }
+.graph .current circle { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 3; }
+.graph text { fill: var(--text); font: 600 15px var(--font); text-anchor: middle; dominant-baseline: central; }
+.graph text.w { fill: var(--muted); font: 12px var(--mono); }
+.graph text.lab { fill: var(--high); font: 600 12px var(--mono); }
+.graph marker path { fill: var(--faint); }
+.frontier-line { text-align: center; color: var(--muted); font: 13px var(--mono); margin-top: 8px; }
+/* table */
+table.dp { width: auto; margin: 0 auto; font: 14px var(--mono); }
+table.dp th, table.dp td { text-align: center; min-width: 34px; padding: 6px 8px; border: 1px solid var(--line); }
+table.dp td.cur { background: var(--accent-bg); outline: 2px solid var(--accent); outline-offset: -2px; }
+table.dp td.src { background: var(--mid-bg); }
+table.dp td.path { background: var(--high-bg); color: var(--high); font-weight: 700; }
+/* side */
+.side h2 { font-size: 13px; color: var(--muted); margin: 0 0 6px; font-weight: 600; }
+.code { background: var(--surface); border-radius: var(--radius); padding: 10px 0; font: 12.5px/1.7 var(--mono); }
+.code div { padding: 0 12px 0 30px; text-indent: -18px; white-space: pre-wrap; border-left: 3px solid transparent; }
+.code div.on { background: var(--accent-bg); border-left-color: var(--accent); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted); margin-top: 14px; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; border: 1.5px solid; }
+@media (prefers-reduced-motion: reduce) { .box { transition: none; } }
+@media print { .layout { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title"></h1>
+  <div id="notes"></div>
+  <div class="toolbar" role="toolbar">
+    <button type="button" id="first"></button>
+    <button type="button" id="prev"></button>
+    <button type="button" id="play" aria-pressed="false"></button>
+    <button type="button" id="next"></button>
+    <button type="button" id="last"></button>
+    <button type="button" id="theme"></button>
+    <span class="counter" id="counter"></span>
+  </div>
+  <div class="layout">
+    <section>
+      <div class="stage" id="stage"></div>
+      <p class="caption" id="caption" aria-live="polite"></p>
+      <div class="legend" id="legend"></div>
+    </section>
+    <aside class="side" id="side">
+      <h2 id="code-h"></h2>
+      <div class="code" id="code"></div>
+    </aside>
+  </div>
+  <footer id="footer"></footer>
+</main>
+<script id="ezstudy-data" type="application/json">/*EZSTUDY_DATA*/</script>
+<script>
+(function () {
+  "use strict";
+  var D = JSON.parse(document.getElementById("ezstudy-data").textContent);
+  var zh = (D.lang || "zh") === "zh";
+  document.documentElement.lang = zh ? "zh-CN" : "en";
+  var L = zh ? {first: "⏮ 开头", prev: "◀ 上一步", play: "▶ 播放", pause: "⏸ 暂停", next: "下一步 ▶", last: "结尾 ⏭",
+      theme: "深色 / 浅色", code: "伪代码", step: "步",
+      lg: {array: [["compare", "正在比较"], ["swap", "刚交换 / 写入"], ["sorted", "已就位"], ["pivot", "枢轴"]],
+           graph: [["current", "当前"], ["visited", "已访问 / 已确定"], ["frontier", "在队列 / 栈中"]],
+           table: [["cur", "当前格"], ["src", "依赖的格"], ["path", "回溯路径"]]},
+      footer: "由 EzStudy 生成：每一步来自实际运行算法。键盘 ← → 翻步，空格播放。"}
+    : {first: "⏮ First", prev: "◀ Prev", play: "▶ Play", pause: "⏸ Pause", next: "Next ▶", last: "Last ⏭",
+      theme: "Dark / light", code: "Pseudocode", step: "step",
+      lg: {array: [["compare", "comparing"], ["swap", "just swapped / written"], ["sorted", "in place"], ["pivot", "pivot"]],
+           graph: [["current", "current"], ["visited", "visited / settled"], ["frontier", "in queue / stack"]],
+           table: [["cur", "current cell"], ["src", "cells it reads"], ["path", "backtracking path"]]},
+      footer: "Made by EzStudy: every step comes from running the algorithm. Keys: ← → to step, space to play."};
+  var SW = {compare: ["--accent", "--accent-bg"], swap: ["--high", "--high-bg"], sorted: ["--ok", "--ok-bg"],
+    pivot: ["--high", "--bg"], current: ["--accent", "--accent-bg"], visited: ["--ok", "--ok-bg"],
+    frontier: ["--mid", "--mid-bg"], cur: ["--accent", "--accent-bg"], src: ["--mid", "--mid-bg"], path: ["--high", "--high-bg"]};
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls;
+    if (text !== undefined && text !== null) e.textContent = String(text); return e; }
+  function has(list, x) { return Array.isArray(list) && list.indexOf(x) >= 0; }
+
+  $("title").textContent = D.title || "";
+  (D.notes || []).forEach(function (n) { $("notes").appendChild(el("div", "note", n)); });
+  ["first", "prev", "next", "last", "theme"].forEach(function (k) { $(k).textContent = L[k]; });
+  $("code-h").textContent = L.code;
+  $("footer").textContent = L.footer;
+  var codeLines = (D.pseudocode || []).map(function (line) { var d = el("div", null, line); $("code").appendChild(d); return d; });
+  if (!codeLines.length) $("side").hidden = true;
+  (L.lg[D.kind] || []).forEach(function (p) {
+    if (p[0] === "frontier" && !D.frontier_name) return;
+    if (p[0] === "pivot" && D.algorithm !== "quick") return;
+    var s = el("span"); var sw = el("i", "sw"); sw.style.borderColor = "var(" + SW[p[0]][0] + ")";
+    sw.style.background = "var(" + SW[p[0]][1] + ")"; if (p[0] === "pivot" || p[0] === "frontier") sw.style.borderStyle = "dashed";
+    s.appendChild(sw); s.appendChild(document.createTextNode(p[1])); $("legend").appendChild(s);
+  });
+
+  function drawArray(s) {
+    var wrap = el("div", "arr"); var ptr = {};
+    Object.keys(s.pointers || {}).forEach(function (k) { var i = s.pointers[k]; (ptr[i] = ptr[i] || []).push(k); });
+    (s.array || []).forEach(function (v, i) {
+      var c = el("div", "cell");
+      if (s.range && (i < s.range[0] || i > s.range[1])) c.classList.add("out");
+      if (has(s.sorted, i)) c.classList.add("sorted");
+      if (has(s.compare, i)) c.classList.add("compare");
+      if (has(s.swap, i) || has(s.write, i)) c.classList.add("swap");
+      if (s.pivot === i) c.classList.add("pivot");
+      if (has(s.found, i)) c.classList.add("found");
+      c.appendChild(el("div", "ptr", (ptr[i] || []).join(" ")));
+      c.appendChild(el("div", "box", v));
+      c.appendChild(el("div", "idx", i));
+      wrap.appendChild(c);
+    });
+    return wrap;
+  }
+
+  var NS = "http://www.w3.org/2000/svg";
+  function svg(tag, attrs) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); return e; }
+  function drawGraph(s) {
+    var W = 520, H = 400, R = 20, box = el("div");
+    var g = svg("svg", {"class": "graph", viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": D.title || "graph"});
+    var defs = svg("defs", {}), mk = svg("marker", {id: "arr", viewBox: "0 0 10 10", refX: "10", refY: "5",
+      markerWidth: "7", markerHeight: "7", orient: "auto-start-reverse"});
+    mk.appendChild(svg("path", {d: "M0,0 L10,5 L0,10 z"})); defs.appendChild(mk); g.appendChild(defs);
+    function P(n) { var p = D.positions[n]; return [p[0] * W, p[1] * H]; }
+    (D.edges || []).forEach(function (e) {
+      var a = P(e[0]), b = P(e[1]), dx = b[0] - a[0], dy = b[1] - a[1], len = Math.sqrt(dx * dx + dy * dy) || 1;
+      var ux = dx / len, uy = dy / len;
+      var active = s.edge && ((s.edge[0] === e[0] && s.edge[1] === e[1]) || (!D.directed && s.edge[0] === e[1] && s.edge[1] === e[0]));
+      var ln = svg("line", {x1: a[0] + ux * R, y1: a[1] + uy * R, x2: b[0] - ux * R, y2: b[1] - uy * R});
+      if (active) ln.setAttribute("class", "active");
+      if (D.directed) ln.setAttribute("marker-end", "url(#arr)");
+      g.appendChild(ln);
+      if (e[2] !== null && e[2] !== undefined) {
+        var t = svg("text", {"class": "w", x: (a[0] + b[0]) / 2 - uy * 12, y: (a[1] + b[1]) / 2 + ux * 12});
+        t.textContent = e[2]; g.appendChild(t);
+      }
+    });
+    (D.nodes || []).forEach(function (n) {
+      var p = P(n), grp = svg("g", {});
+      var cls = s.current === n ? "current" : (has(s.visited, n) || has(s.done, n)) ? "visited" : has(s.frontier, n) ? "frontier" : "";
+      if (cls) grp.setAttribute("class", cls);
+      grp.appendChild(svg("circle", {cx: p[0], cy: p[1], r: R}));
+      var t = svg("text", {x: p[0], y: p[1]}); t.textContent = n; grp.appendChild(t);
+      if (s.labels && s.labels[n] !== undefined) {
+        var lb = svg("text", {"class": "lab", x: p[0], y: p[1] + R + 13}); lb.textContent = s.labels[n]; grp.appendChild(lb);
+      }
+      g.appendChild(grp);
+    });
+    box.appendChild(g);
+    if (D.frontier_name) box.appendChild(el("div", "frontier-line", D.frontier_name + ": [ " + (s.frontier || []).join(" ") + " ]"));
+    return box;
+  }
+
+  function drawTable(s) {
+    var t = el("table", "dp"), head = el("tr"), cells = s.cells || [];
+    var cols = D.col_labels || (cells[0] || []).map(function (_, j) { return j; });
+    head.appendChild(el("th", null, ""));
+    cols.forEach(function (c) { head.appendChild(el("th", null, c)); });
+    t.appendChild(head);
+    var path = {}; (s.path || []).forEach(function (p) { path[p[0] + "," + p[1]] = 1; });
+    var src = {}; (s.sources || []).forEach(function (p) { src[p[0] + "," + p[1]] = 1; });
+    cells.forEach(function (row, r) {
+      var tr = el("tr"); tr.appendChild(el("th", null, (D.row_labels || [])[r] !== undefined ? D.row_labels[r] : r));
+      row.forEach(function (v, c) {
+        var td = el("td", null, v), k = r + "," + c;
+        if (path[k]) td.className = "path"; else if (s.current && s.current[0] === r && s.current[1] === c) td.className = "cur";
+        else if (src[k]) td.className = "src";
+        tr.appendChild(td);
+      });
+      t.appendChild(tr);
+    });
+    return t;
+  }
+
+  var k = 0, N = (D.steps || []).length, timer = null;
+  function show(i) {
+    k = Math.max(0, Math.min(N - 1, i));
+    var s = D.steps[k], stage = $("stage");
+    stage.textContent = "";
+    stage.appendChild(D.kind === "array" ? drawArray(s) : D.kind === "graph" ? drawGraph(s) : drawTable(s));
+    $("caption").textContent = s.caption || "";
+    $("counter").textContent = L.step + " " + k + " / " + (N - 1);
+    codeLines.forEach(function (d, j) { d.className = (s.line === j + 1) ? "on" : ""; });
+    $("first").disabled = $("prev").disabled = k === 0;
+    $("last").disabled = $("next").disabled = k === N - 1;
+    if (k === N - 1) stop();
+  }
+  function stop() { if (timer) { clearInterval(timer); timer = null; } $("play").textContent = L.play; $("play").setAttribute("aria-pressed", "false"); }
+  function play() {
+    if (timer) { stop(); return; }
+    if (k === N - 1) show(0);
+    $("play").textContent = L.pause; $("play").setAttribute("aria-pressed", "true");
+    timer = setInterval(function () { show(k + 1); }, 1100);
+  }
+  $("first").addEventListener("click", function () { stop(); show(0); });
+  $("prev").addEventListener("click", function () { stop(); show(k - 1); });
+  $("next").addEventListener("click", function () { stop(); show(k + 1); });
+  $("last").addEventListener("click", function () { stop(); show(N - 1); });
+  $("play").addEventListener("click", play);
+  $("theme").addEventListener("click", function () {
+    var root = document.documentElement, dark = root.dataset.theme ? root.dataset.theme === "dark"
+      : window.matchMedia("(prefers-color-scheme: dark)").matches;
+    root.dataset.theme = dark ? "light" : "dark";
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+    if (e.key === "ArrowRight") { stop(); show(k + 1); }
+    else if (e.key === "ArrowLeft") { stop(); show(k - 1); }
+    else if (e.key === " " && e.target === document.body) { e.preventDefault(); play(); }
+  });
+  var m = /[#&]step=(\d+)/.exec(location.hash);
+  show(m ? parseInt(m[1], 10) : 0);
+  $("play").textContent = L.play;
+})();
+</script>
+</body>
+</html>

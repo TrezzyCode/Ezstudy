@@ -17,16 +17,23 @@ Ezstudy/                         # GitHub 仓库
 │  │  ├─ exam-prioritization.md  # 考点优先级信号
 │  │  ├─ modes.md                # 三条路线：选择、切换、每步做法与产出
 │  │  ├─ pedagogy.md             # 学习方法的证据与出处（检索练习、间隔、交错）
-│  │  ├─ visual-templates.md     # 可视化模板（阶段 5 扩充）
+│  │  ├─ visual-templates.md     # 6 种可视化模板：何时用、命令、输入格式、约定
+│  │  ├─ cs-topics/              # 6 个学科：常考内容、题型、推荐模板
 │  │  ├─ no-script-fallback.md   # 不能运行脚本时的流程
 │  │  └─ export.md               # PDF / Word 导出
 │  ├─ scripts/
 │  │  ├─ extract_slides.py       # PDF/PPTX/TXT/MD → 逐页 JSON + Markdown；读不到的页存成图片
 │  │  ├─ knowledge_map.py        # 校验知识点树 → Mermaid + 单文件 HTML
 │  │  ├─ priority_list.py        # 知识点树 → 考点优先级清单；可用往年题重新排序
-│  │  └─ study_plan.py           # 知识点树 → 临考时间块 / 快速上手路径 / 长期计划
+│  │  ├─ study_plan.py           # 知识点树 → 临考时间块 / 快速上手路径 / 长期计划
+│  │  ├─ algo_steps.py           # 实际运行算法 → 逐步动画页（排序、查找、BFS/DFS、Dijkstra、LCS、背包）
+│  │  ├─ code_trace.py           # 实际运行 Python（独立进程、限时）→ 逐行跟踪表 + 调用栈
+│  │  ├─ study_sheets.py         # 对比总表、一页 A4 速记表
+│  │  ├─ export_notes.py         # Markdown 笔记 → PDF（Chrome 或 reportlab）/ Word（标准库）
+│  │  └─ _common.py              # 模板填充、JSON 安全嵌入
 │  └─ assets/templates/
-│     └─ knowledge-map.html      # HTML 模板（内联 CSS/JS，无外部请求）
+│     ├─ base.css                # 共用设计变量与组件，脚本内联进每个页面
+│     └─ knowledge-map / algo-steps / code-trace / compare / cheatsheet .html
 ├─ docs/                         # ARCHITECTURE、DESIGN、PROGRESS
 ├─ examples/                     # 完整示例（输入 → 输出）
 ├─ tests/                        # 单元测试与自编测试课件

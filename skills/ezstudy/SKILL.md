@@ -84,7 +84,17 @@ Always start with the knowledge map:
   It checks the tree (unknown ids, cycles, pages that do not exist or were unread) and writes `knowledge-map.mmd` and a self-contained `knowledge-map.html`. Fix every ERROR and run again. Show the Mermaid in chat and give the HTML file.
 - **Without code execution**: write the Mermaid yourself, following [references/visual-templates.md](references/visual-templates.md).
 
-Then the route's other outputs from [references/modes.md](references/modes.md). One diagram explains one thing; keep output length in line with the time the user has.
+Then the route's other outputs from [references/modes.md](references/modes.md), using the template that fits each point:
+
+| Point is about | Template | Script |
+|---|---|---|
+| a process, life cycle, protocol | flow / state / sequence diagram | Mermaid, written directly |
+| how an algorithm moves data | step-by-step page | `scripts/algo_steps.py` |
+| what code does line by line, recursion | trace table with call stack | `scripts/code_trace.py` |
+| things students confuse | comparison table | `scripts/study_sheets.py compare` |
+| the last look before the exam | one-page A4 cheat sheet | `scripts/study_sheets.py cheatsheet` |
+
+Commands, input formats and conventions: [references/visual-templates.md](references/visual-templates.md). Which template suits which topic in DSA, OS, networks, databases, architecture and OOP/SE: [references/cs-topics/](references/cs-topics/README.md). Algorithm steps and code traces must come from the scripts (they run the real algorithm or code) or be hand-traced and checked twice. One diagram explains one thing; keep output length in line with the time the user has.
 
 ### 6. Self-check
 
@@ -99,7 +109,9 @@ End with one line: exam priorities are inferred from the material; the teacher's
 
 ### 7. Offer PDF / Word export
 
-After producing notes, ask once whether the user wants them as PDF, Word, or both. Export details: [references/export.md](references/export.md).
+After producing notes, ask once whether the user wants them as PDF, Word, or both. Then save the notes as Markdown and run
+`python scripts/export_notes.py ezstudy-out/notes.md --pdf ezstudy-out/notes.pdf --docx ezstudy-out/notes.docx --course "<course name>"`.
+Details and the no-script fallback: [references/export.md](references/export.md).
 
 ## Rules
 

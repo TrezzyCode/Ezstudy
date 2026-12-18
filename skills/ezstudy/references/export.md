@@ -14,7 +14,17 @@ Both formats follow the EzStudy design tokens (`docs/DESIGN.md` in the repositor
 
 ## How
 
-> v0.1 draft. A bundled export script arrives in a later stage. Until then:
+```bash
+python scripts/export_notes.py notes.md --pdf notes.pdf --docx notes.docx --course "Operating Systems · ch. 5"
+```
 
-- **PDF**: the HTML pages EzStudy writes have a print stylesheet; print them to PDF (in a browser, or headless Chrome when available: `--headless --print-to-pdf`).
-- **Word**: build the .docx with the environment's document tools (python-docx, or the docx skill where installed), using the tokens above.
+- **Input**: the Markdown notes you wrote (headings, lists, tables, code, quotes, local images, Mermaid blocks). Collapsible `<details>` answers are printed as a bold "Answers" label followed by the content.
+- **PDF engine**: headless Chrome/Chromium/Edge when installed (best typography, footer with course and "page / total"), otherwise reportlab. If neither exists, the script writes a print-ready HTML file; tell the user to open it and print to PDF. `--engine` forces one.
+- **Word**: written directly as .docx (standard library). Uses Calibri with Microsoft YaHei for Chinese, so it looks right on Windows and macOS with Office installed; Word substitutes similar fonts elsewhere.
+- **Mermaid**: rendered to PNG when mermaid-cli is available (`mmdc` on PATH, or the full command in the `EZSTUDY_MMDC` environment variable). Otherwise the diagram stays as a code block and the script prints a note; tell the user.
+- **HTML pages** from the other scripts (knowledge map, steps, traces, cheat sheet) have their own print stylesheets; print those from the browser instead.
+- After exporting, attach the files and say which engine was used and anything that was kept as code.
+
+## Without code execution
+
+Give the notes as clean Markdown and tell the user: paste into Word, or open in a Markdown editor (Typora, Obsidian, VS Code) and export to PDF. Keep page citations and supplement markers in the text.

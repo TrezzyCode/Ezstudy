@@ -1,0 +1,14 @@
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#f6f5f4', 'primaryBorderColor': '#a39e98', 'primaryTextColor': '#1f1e1c', 'lineColor': '#a39e98', 'secondaryColor': '#eef5fc', 'tertiaryColor': '#ffffff', 'noteBkgColor': '#fff6dc', 'noteBorderColor': '#8a5a00', 'actorBkg': '#f6f5f4', 'actorBorder': '#a39e98', 'signalColor': '#615d59'}}}%%
+stateDiagram-v2
+  direction LR
+  [*] --> 新建
+  新建 --> 就绪: 被系统接纳
+  就绪 --> 运行: 调度程序选中
+  运行 --> 就绪: 时间片用完 / 被抢占
+  运行 --> 等待: 等 I/O 或事件
+  等待 --> 就绪: I/O 或事件完成
+  运行 --> 终止: 执行结束
+  终止 --> [*]
+  note right of 等待
+    等待结束先回「就绪」，不能直接回「运行」
+  end note

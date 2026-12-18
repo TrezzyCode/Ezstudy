@@ -13,6 +13,10 @@
 | `past-paper/`、`priority-list-with-past-paper.md` | 加入自编往年题（`tests/fixtures/os-past-paper.md`）后重新排序，末尾列出每一处变化 |
 | `routes/knowledge-tree-reranked.json` | 往年题重新排序后的知识点树（`priority_list.py --tree-out`） |
 | `routes/cram-plan.md`、`quick-plan.md`、`long-plan.md` | `study_plan.py` 三种路线的原始输出 |
+| `visuals/compare.*` | 对比总表：FCFS / SJF / RR（`study_sheets.py compare`），每行带来源页 |
+| `visuals/cheatsheet-draft.json` → `visuals/cheatsheet.*` | 一页速记表：先从知识点树起草，再人工精简；打印为一页 A4 |
+| `visuals/process-states.mmd` / `.png` | 状态图示例：进程五状态（不在这份课件里，作为模板示范） |
+| `visuals/cram-notes.pdf` / `.docx` | 临考示例笔记导出的 PDF 与 Word（`export_notes.py`） |
 | `routes/cram.md`、`quick.md`、`long.md` | 三种路线的完整示例回复（模型在脚本输出之上写出的学习材料）；其中的计算都用脚本核对过 |
 
 ![知识地图](knowledge-map.png)
@@ -33,4 +37,11 @@ T=examples/os-scheduling/routes/knowledge-tree-reranked.json
 python skills/ezstudy/scripts/study_plan.py cram  $T --hours 4 --start "2026-12-18 19:00" --out examples/os-scheduling/routes/cram-plan.md
 python skills/ezstudy/scripts/study_plan.py quick $T --targets p8 --out examples/os-scheduling/routes/quick-plan.md
 python skills/ezstudy/scripts/study_plan.py long  $T --weeks 4 --per-day 1 --start 2026-12-21 --out examples/os-scheduling/routes/long-plan.md
+python skills/ezstudy/scripts/study_sheets.py compare examples/os-scheduling/visuals/compare.json \
+  --out examples/os-scheduling/visuals/compare.html --md examples/os-scheduling/visuals/compare.md
+python skills/ezstudy/scripts/study_sheets.py cheatsheet --tree $T --draft-out examples/os-scheduling/visuals/cheatsheet-draft.json
+python skills/ezstudy/scripts/study_sheets.py cheatsheet examples/os-scheduling/visuals/cheatsheet.json \
+  --out examples/os-scheduling/visuals/cheatsheet.html --md examples/os-scheduling/visuals/cheatsheet.md
+python skills/ezstudy/scripts/export_notes.py examples/os-scheduling/routes/cram.md --course "操作系统 · CPU 调度（第 5 章）" \
+  --pdf examples/os-scheduling/visuals/cram-notes.pdf --docx examples/os-scheduling/visuals/cram-notes.docx
 ```

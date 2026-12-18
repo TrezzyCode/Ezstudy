@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EzStudy · Code trace</title>
+<style>
+/*EZSTUDY_BASE_CSS*/
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 20px; align-items: start; }
+@media (max-width: 760px) { .layout { grid-template-columns: 1fr; } }
+.counter { color: var(--muted); font: 13px var(--mono); margin-left: auto; }
+.src { background: var(--surface); border-radius: var(--radius); padding: 10px 0; font: 13px/1.7 var(--mono); overflow-x: auto; }
+.src div { display: flex; white-space: pre; border-left: 3px solid transparent; padding-right: 12px; }
+.src div.on { background: var(--accent-bg); border-left-color: var(--accent); }
+.src .ln { width: 3.2em; text-align: right; padding-right: 12px; color: var(--faint); flex: none; user-select: none; }
+.side h2 { font-size: 13px; color: var(--muted); margin: 0 0 6px; font-weight: 600; }
+.frame { border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; margin-bottom: 6px; font: 13px var(--mono); background: var(--bg); }
+.frame.top { border-color: var(--accent); background: var(--accent-bg); }
+.changes { font: 13px var(--mono); margin: 12px 0 0; }
+.changes div { padding: 2px 0; }
+.changes b { color: var(--high); font-weight: 600; }
+.out { white-space: pre-wrap; }
+table.trace { margin-top: 20px; font-size: 13px; }
+table.trace td { font-family: var(--mono); }
+table.trace tr { cursor: pointer; }
+table.trace tr.on td { background: var(--accent-bg); }
+table.trace td.code { white-space: pre; }
+@media print { .layout { grid-template-columns: 1fr; } table.trace tr.on td { background: none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title"></h1>
+  <div id="notes"></div>
+  <div class="toolbar" role="toolbar">
+    <button type="button" id="prev"></button>
+    <button type="button" id="next"></button>
+    <button type="button" id="theme"></button>
+    <span class="counter" id="counter" aria-live="polite"></span>
+  </div>
+  <div class="layout">
+    <div class="src" id="src"></div>
+    <aside class="side">
+      <h2 id="stack-h"></h2>
+      <div id="stack"></div>
+      <div class="changes" id="changes"></div>
+    </aside>
+  </div>
+  <table class="trace" id="trace"></table>
+  <footer id="footer"></footer>
+</main>
+<script id="ezstudy-data" type="application/json">/*EZSTUDY_DATA*/</script>
+<script>
+(function () {
+  "use strict";
+  var D = JSON.parse(document.getElementById("ezstudy-data").textContent);
+  var zh = (D.lang || "zh") === "zh";
+  document.documentElement.lang = zh ? "zh-CN" : "en";
+  var L = zh ? {prev: "◀ 上一行", next: "下一行 ▶", theme: "深色 / 浅色", stack: "调用栈（最上面是正在执行的）",
+      cols: ["#", "行", "代码", "函数", "变量变化", "输出"], ret: "返回", calls: "调用", cont: "（续）", none: "没有变量变化", out: "输出", step: "步",
+      footer: "由 EzStudy 生成。键盘 ← → 逐行查看，点表格行跳转。"}
+    : {prev: "◀ Prev line", next: "Next line ▶", theme: "Dark / light", stack: "Call stack (top = running now)",
+      cols: ["#", "Line", "Code", "Function", "Changes", "Output"], ret: "returns", calls: "calls", cont: " (cont.)", none: "No variable changed", out: "Output", step: "step",
+      footer: "Made by EzStudy. Keys ← → step through lines; click a row to jump."};
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls;
+    if (text !== undefined && text !== null) e.textContent = String(text); return e; }
+
+  $("title").textContent = D.title || "";
+  (D.notes || []).forEach(function (n) { $("notes").appendChild(el("div", "note", n)); });
+  $("prev").textContent = L.prev; $("next").textContent = L.next; $("theme").textContent = L.theme;
+  $("stack-h").textContent = L.stack; $("footer").textContent = L.footer;
+
+  var lines = (D.code || "").split("\n");
+  var lineEls = lines.map(function (text, i) {
+    var d = el("div"); d.appendChild(el("span", "ln", i + 1)); d.appendChild(el("span", null, text || " "));
+    $("src").appendChild(d); return d;
+  });
+
+  function changeText(r) {
+    var parts = Object.keys(r.changes || {}).map(function (k) { return k + "=" + r.changes[k]; });
+    if (r.calls) parts.push(L.calls + " " + r.calls);
+    if (r.ret !== undefined) parts.push(L.ret + " " + r.ret);
+    return parts.join(", ");
+  }
+  var table = $("trace"), head = el("tr");
+  L.cols.forEach(function (c) { head.appendChild(el("th", null, c)); });
+  table.appendChild(head);
+  var rowEls = (D.rows || []).map(function (r, i) {
+    var tr = el("tr");
+    tr.appendChild(el("td", null, i + 1));
+    tr.appendChild(el("td", null, r.line));
+    tr.appendChild(el("td", "code", (lines[r.line - 1] || "").trim() + (r.resume ? L.cont : "")));
+    var f = el("td", null, r.func); f.style.paddingLeft = (10 + 14 * (r.depth || 0)) + "px"; tr.appendChild(f);
+    tr.appendChild(el("td", null, changeText(r)));
+    tr.appendChild(el("td", "out", (r.out || "").replace(/\n$/, "")));
+    tr.addEventListener("click", function () { show(i); });
+    table.appendChild(tr);
+    return tr;
+  });
+
+  var k = 0, N = rowEls.length;
+  function show(i) {
+    if (!N) return;
+    k = Math.max(0, Math.min(N - 1, i));
+    var r = D.rows[k];
+    lineEls.forEach(function (d, j) { d.className = (j + 1 === r.line) ? "on" : ""; });
+    rowEls.forEach(function (tr, j) { tr.className = j === k ? "on" : ""; });
+    var st = $("stack"); st.textContent = "";
+    (r.stack || [r.func]).slice().reverse().forEach(function (f, j) { st.appendChild(el("div", "frame" + (j === 0 ? " top" : ""), f)); });
+    var ch = $("changes"); ch.textContent = "";
+    var keys = Object.keys(r.changes || {});
+    if (!keys.length && r.ret === undefined && !r.calls) ch.appendChild(el("div", null, L.none));
+    if (r.calls) { var c = el("div"); c.appendChild(el("b", null, L.calls)); c.appendChild(document.createTextNode(" " + r.calls)); ch.appendChild(c); }
+    keys.forEach(function (key) { var d = el("div"); d.appendChild(el("b", null, key)); d.appendChild(document.createTextNode(" = " + r.changes[key])); ch.appendChild(d); });
+    if (r.ret !== undefined) { var d = el("div"); d.appendChild(el("b", null, L.ret)); d.appendChild(document.createTextNode(" " + r.ret)); ch.appendChild(d); }
+    if (r.out) { var o = el("div", "out", L.out + ": " + r.out); ch.appendChild(o); }
+    $("counter").textContent = L.step + " " + (k + 1) + " / " + N;
+    $("prev").disabled = k === 0; $("next").disabled = k === N - 1;
+    var lineEl = lineEls[r.line - 1];
+    if (lineEl && lineEl.scrollIntoView && document.activeElement !== document.body) lineEl.scrollIntoView({block: "nearest"});
+  }
+  $("prev").addEventListener("click", function () { show(k - 1); });
+  $("next").addEventListener("click", function () { show(k + 1); });
+  $("theme").addEventListener("click", function () {
+    var root = document.documentElement, dark = root.dataset.theme ? root.dataset.theme === "dark"
+      : window.matchMedia("(prefers-color-scheme: dark)").matches;
+    root.dataset.theme = dark ? "light" : "dark";
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); show(k + 1); }
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); show(k - 1); }
+  });
+  var m = /[#&]step=(\d+)/.exec(location.hash);
+  show(m ? parseInt(m[1], 10) - 1 : 0);
+})();
+</script>
+</body>
+</html>
