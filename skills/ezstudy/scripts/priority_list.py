@@ -3,7 +3,7 @@
 
 Usage:
     python scripts/priority_list.py TREE.json [--extraction OUT/extracted.json]
-        [--past-papers PAST/extracted.json] --out OUT/priority-list.md
+        [--past-papers PAST/extracted.json] --out OUT/priority-list.md [--tree-out OUT/knowledge-tree.json]
 
 Past papers are read with extract_slides.py into their own folder first:
     python scripts/extract_slides.py past-2024.pdf --out-dir PAST
@@ -140,6 +140,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--extraction", type=Path, help="extracted.json of the course material")
     parser.add_argument("--past-papers", type=Path, help="extracted.json of past papers")
     parser.add_argument("--out", type=Path, default=Path("ezstudy-out/priority-list.md"))
+    parser.add_argument("--tree-out", type=Path,
+                        help="save the re-ranked tree here, for study_plan.py and later steps")
     args = parser.parse_args(argv)
 
     tree = json.loads(args.tree.read_text(encoding="utf-8"))
@@ -158,6 +160,9 @@ def main(argv: list[str] | None = None) -> int:
         lang = "zh" if str(tree.get("language", "zh")).startswith("zh") else "en"
         changes = apply_past_papers(tree, past, lang)
     text = render(tree, changes)
+    if args.tree_out:
+        args.tree_out.parent.mkdir(parents=True, exist_ok=True)
+        args.tree_out.write_text(json.dumps(tree, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(text, encoding="utf-8")
     print(text)

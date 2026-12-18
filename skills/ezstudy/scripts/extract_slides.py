@@ -332,10 +332,12 @@ def extract(paths: list[Path], path_map: dict[str, Path] | None = None) -> dict:
     counter: Counter[str] = Counter()
     for f in files:
         for page in f["pages"]:
-            for term in set(page["bold"]):
+            for term in sorted(set(page["bold"])):
                 if 2 <= len(term) <= 40:
                     counter[term] += 1
-    repeated = [{"term": t, "pages": n} for t, n in counter.most_common(30) if n >= 2]
+    # Sort by count, then term, so ties come out in the same order on every run.
+    ranked = sorted(counter.items(), key=lambda kv: (-kv[1], kv[0]))[:30]
+    repeated = [{"term": t, "pages": n} for t, n in ranked if n >= 2]
 
     frequent = {t["term"] for t in repeated if t["pages"] >= 3}
     for f in files:

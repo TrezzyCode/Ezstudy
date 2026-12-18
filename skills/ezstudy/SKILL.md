@@ -66,11 +66,14 @@ Save it as `ezstudy-out/knowledge-tree.json` when you can write files. For the e
 
 | Time left | Goal | Route |
 |---|---|---|
-| ≤ 3 days | any | Exam cram |
-| a few days, or "need to use it soon" | use it | Quick start |
-| ≥ 2 weeks | mastery | Long-term |
+| ≤ 3 days | any | Exam cram (the best-polished route) |
+| 4–13 days | score | Exam cram spread over the days |
+| days, or "need to use it soon" | use it | Quick start |
+| ≥ 2 weeks (or 4–13 days and mastery) | mastery | Long-term |
 
-State the recommendation and why in one or two sentences, and let the user switch. Switching reuses the same knowledge tree; do not re-read the material. Route steps and outputs: [references/modes.md](references/modes.md).
+State the recommendation and why in one or two sentences, and let the user switch. Switching reuses the same knowledge tree; do not re-read the material. Then plan it:
+`python scripts/study_plan.py cram|quick|long ezstudy-out/knowledge-tree.json ...` (arguments in [references/modes.md](references/modes.md)).
+Route steps, outputs and output length: [references/modes.md](references/modes.md). Why the methods work: [references/pedagogy.md](references/pedagogy.md).
 
 ### 5. Generate the materials
 

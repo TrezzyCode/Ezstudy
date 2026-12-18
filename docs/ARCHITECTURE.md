@@ -15,14 +15,16 @@ Ezstudy/                         # GitHub 仓库
 │  ├─ references/                # 按需读取的细节
 │  │  ├─ knowledge-tree.md       # 知识点树 JSON 格式与规则
 │  │  ├─ exam-prioritization.md  # 考点优先级信号
-│  │  ├─ modes.md                # 三条路线（阶段 4 细化）
+│  │  ├─ modes.md                # 三条路线：选择、切换、每步做法与产出
+│  │  ├─ pedagogy.md             # 学习方法的证据与出处（检索练习、间隔、交错）
 │  │  ├─ visual-templates.md     # 可视化模板（阶段 5 扩充）
 │  │  ├─ no-script-fallback.md   # 不能运行脚本时的流程
 │  │  └─ export.md               # PDF / Word 导出
 │  ├─ scripts/
 │  │  ├─ extract_slides.py       # PDF/PPTX/TXT/MD → 逐页 JSON + Markdown；读不到的页存成图片
 │  │  ├─ knowledge_map.py        # 校验知识点树 → Mermaid + 单文件 HTML
-│  │  └─ priority_list.py        # 知识点树 → 考点优先级清单；可用往年题重新排序
+│  │  ├─ priority_list.py        # 知识点树 → 考点优先级清单；可用往年题重新排序
+│  │  └─ study_plan.py           # 知识点树 → 临考时间块 / 快速上手路径 / 长期计划
 │  └─ assets/templates/
 │     └─ knowledge-map.html      # HTML 模板（内联 CSS/JS，无外部请求）
 ├─ docs/                         # ARCHITECTURE、DESIGN、PROGRESS

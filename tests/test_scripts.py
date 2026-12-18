@@ -6,6 +6,7 @@ The fixtures in tests/fixtures are built by make_fixtures.py and committed.
 """
 import copy
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -21,6 +22,8 @@ sys.path.insert(0, str(SCRIPTS))
 import extract_slides  # noqa: E402
 import knowledge_map  # noqa: E402
 import priority_list  # noqa: E402
+import study_plan  # noqa: E402
+import datetime as dt  # noqa: E402
 
 
 class ExtractTest(unittest.TestCase):
@@ -252,6 +255,65 @@ class PriorityListTest(unittest.TestCase):
         tree["chapters"][0]["topics"][0]["points"][0]["question_types"] = ["essay"]
         errors, _ = knowledge_map.validate(tree, None)
         self.assertTrue(any("question_types" in e for e in errors))
+
+
+class StudyPlanTest(unittest.TestCase):
+    def setUp(self):
+        self.tree = json.loads(EXAMPLE_TREE.read_text(encoding="utf-8"))
+        self.start = dt.datetime(2026, 12, 18, 19, 0)
+
+    def test_cram_fits_hours_and_keeps_mock_and_review(self):
+        text = study_plan.plan_cram(self.tree, 4, self.start, 0, "zh")
+        self.assertIn("限时模拟测试", text)
+        self.assertIn("最后复盘", text)
+        # nothing is scheduled after start + 4 hours
+        times = re.findall(r"12-18 \d\d:\d\d–(\d\d):(\d\d)", text)
+        last = max(int(h) * 60 + int(m) for h, m in times)
+        self.assertLessEqual(last, 23 * 60)
+
+    def test_cram_never_drops_high_for_medium(self):
+        for hours in (1, 2, 3, 4):
+            text = study_plan.plan_cram(self.tree, hours, self.start, 0, "zh")
+            dropped = text.split("这次放弃", 1)[1] if "这次放弃" in text else ""
+            high = [p["title"] for p in study_plan.points_of(self.tree) if p["importance"] == "high"]
+            medium = [p["title"] for p in study_plan.points_of(self.tree) if p["importance"] == "medium"]
+            if any(h in dropped for h in high):
+                table = text.split("这次放弃")[0]
+                self.assertFalse(any(f"{m} p." in table for m in medium), hours)
+
+    def test_cram_order_high_easy_first(self):
+        text = study_plan.plan_cram(self.tree, 10, self.start, 0, "zh")
+        self.assertLess(text.index("周转时间 p.2"), text.index("SJF 最短作业优先 p.4"))
+
+    def test_cram_per_day_limit_moves_to_next_day(self):
+        text = study_plan.plan_cram(self.tree, 10, self.start, 2, "zh")
+        self.assertIn("12-19", text)
+
+    def test_quick_path_includes_prerequisites_in_order(self):
+        text = study_plan.plan_quick(self.tree, ["p8"], "zh")
+        for title in ("周转时间", "等待时间", "SJF 最短作业优先", "FCFS 先来先服务"):
+            self.assertIn(title, text)
+        self.assertNotIn("RR 时间片轮转", text)
+        self.assertLess(text.index("| 1 | 周转时间"), text.index("等待时间 p.2"))
+        self.assertIn("s2 --> s5", text)
+
+    def test_long_reviews_before_exam(self):
+        text = study_plan.plan_long(self.tree, 4, 1, dt.date(2026, 12, 21), "zh")
+        self.assertIn("机动周", text)
+        self.assertIn("考前总复习**: 01-17", text)
+        reviews = re.findall(r"第 \d 周 ↺ :t\d+, (\d{4}-\d\d-\d\d)", text)
+        self.assertTrue(reviews)
+        self.assertTrue(all(r < "2027-01-17" for r in reviews))
+
+    def test_review_offsets_expand_and_are_capped(self):
+        self.assertEqual(study_plan.review_offsets(60), [1, 4, 11, 23])
+        self.assertTrue(all(b - a <= 2 for a, b in zip([0] + study_plan.review_offsets(10),
+                                                         study_plan.review_offsets(10))))
+
+    def test_cli_rejects_bad_hours(self):
+        run = subprocess.run([sys.executable, str(SCRIPTS / "study_plan.py"), "cram", str(EXAMPLE_TREE),
+                              "--hours", "0"], capture_output=True, text=True)
+        self.assertEqual(run.returncode, 1)
 
 
 if __name__ == "__main__":
