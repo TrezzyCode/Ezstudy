@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Complexity comparison · EzStudy</title>
+<style>
+/* Fallback tokens for opening the template directly, before render_template. */
+:root { --bg: #fff; --text: rgba(0,0,0,.88); --muted: #615d59; --accent: #0b6bcb;
+  --line: rgba(0,0,0,.1); --surface: #f6f5f4; }
+@media screen and (prefers-color-scheme: dark) {
+  :root { --bg: #191918; --text: #ebe9e6; --muted: #a8a29d; --accent: #62aef0;
+    --line: rgba(255,255,255,.12); --surface: #252423; }
+}
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.6 Inter, system-ui, sans-serif; }
+main { margin: auto; padding: 20px; max-width: 920px; }
+h1 { font-size: 26px; margin: 0; }
+.sub { color: var(--muted); }
+/*EZSTUDY_BASE_CSS*/
+fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+label { display: inline-block; margin: 4px 12px 4px 0; cursor: pointer; }
+input { accent-color: var(--accent); vertical-align: middle; }
+#chart { display: block; width: 100%; margin: 16px auto; }
+text { fill: var(--muted); font-size: 16px; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 6px; border-bottom: 1px solid var(--line); }
+th:first-child { text-align: left; }
+th svg { vertical-align: middle; margin-right: 8px; }
+@page { size: A4; margin: 20mm; }
+@media print {
+  :root:not([data-theme]) { --bg: #fff; --text: #000; --muted: #615d59; --accent: #0b6bcb;
+    --line: rgba(0,0,0,.1); --surface: #fff; }
+  body { font-size: 11pt; line-height: 1.5; }
+  main { padding: 0; }
+  h1 { font-size: 20pt; border-bottom: 2pt solid var(--accent); }
+  .toolbar { display: none; }
+  table, #chart { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<main>
+<h1>Complexity comparison</h1>
+<p class="sub">Supplement · verify. These are example growth functions, not measured runtimes.
+Logarithms use base 2. Big O describes an upper bound for large inputs.</p>
+<fieldset class="toolbar">
+  <legend>Choose curves and input size</legend>
+  <div id="choices"></div>
+  <label>Maximum N <input id="limit" type="range" min="2" max="128" value="16">
+    <output for="limit" id="size"></output></label>
+  <span class="sub">Hide faster-growing curves to zoom in. Keep at least one selected.</span>
+</fieldset>
+<noscript>Enable JavaScript to compute the chart locally.</noscript>
+<svg id="chart" viewBox="0 0 640 350" role="img" aria-labelledby="description">
+  <title id="description"></title>
+  <g id="plot"></g>
+</svg>
+<table>
+  <caption>Function values (rounded to two decimal places)</caption>
+  <thead><tr><th scope="col">Growth class</th><th scope="col">n = 1</th><th scope="col" id="end"></th></tr></thead>
+  <tbody id="values"></tbody>
+</table>
+</main>
+<script>
+'use strict';
+// The empty array also makes the unfilled template usable as a standalone file.
+const options = [/*EZSTUDY_DATA*/][0] || {};
+const curves = [
+  {label: 'O(1)',       f: n => 1,                dash: '2 4'},
+  {label: 'O(log n)',   f: n => Math.log2(n),     dash: '8 4'},
+  {label: 'O(n)',       f: n => n,                dash: '12 4 2 4'},
+  {label: 'O(n log n)', f: n => n * Math.log2(n), dash: '18 5'},
+  {label: 'O(n²)',      f: n => n * n,            dash: 'none'}
+];
+const limit = document.getElementById('limit');
+const plot = document.getElementById('plot');
+const values = document.getElementById('values');
+const format = new Intl.NumberFormat('en', {maximumFractionDigits: 2});
+if (Number.isInteger(options.N)) limit.value = options.N;
+for (const curve of curves) {
+  const label = document.createElement('label');
+  const input = document.createElement('input');
+  input.type = 'checkbox';
+  input.checked = true;
+  curve.input = input;
+  label.append(input, ' ' + curve.label);
+  document.getElementById('choices').append(label);
+}
+
+function svg(parent, tag, attrs, text = '') {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+  node.textContent = text;
+  parent.append(node);
+  return node;
+}
+
+function draw() {
+  const N = limit.valueAsNumber;
+  const selected = curves.filter(c => c.input.checked);
+  for (const c of curves) c.input.disabled = selected.length === 1 && c.input.checked;
+  document.getElementById('size').value = N;
+  document.getElementById('end').textContent = `n = ${N}`;
+  document.getElementById('description').textContent =
+    `Growth from n = 1 to ${N}: ` + selected.map(c => c.label).join(', ');
+  plot.replaceChildren();
+  values.replaceChildren();
+
+  // All five functions are non-decreasing for n >= 1. Use a common linear scale.
+  const top = Math.ceil(Math.max(...selected.map(c => c.f(N))));
+  const x = n => 76 + 540 * (n - 1) / (N - 1);
+  const y = v => 294 - 258 * v / top;
+  svg(plot, 'text', {x: 76, y: 20}, 'Function value');
+  svg(plot, 'text', {x: 346, y: 344, 'text-anchor': 'middle'}, 'Input size n');
+  for (let i = 0; i <= 4; i++) {
+    const v = top * i / 4;
+    svg(plot, 'line', {x1: x(1), x2: x(N), y1: y(v), y2: y(v), stroke: 'var(--line)'});
+    svg(plot, 'text', {x: 66, y: y(v) + 5, 'text-anchor': 'end'}, format.format(v));
+  }
+  const intervals = Math.min(N - 1, 6);
+  for (let i = 0; i <= intervals; i++) {
+    const n = 1 + Math.round(i * (N - 1) / intervals);
+    svg(plot, 'text', {x: x(n), y: 317, 'text-anchor': 'middle'}, n);
+  }
+  for (const c of selected) {
+    const points = [];
+    for (let n = 1; n <= N; n++) points.push(`${x(n)},${y(c.f(n))}`);
+    const style = {stroke: c === selected.at(-1) ? 'var(--accent)' : 'var(--text)',
+                   'stroke-width': 2.5, 'stroke-dasharray': c.dash, fill: 'none'};
+    svg(plot, 'polyline', {...style, points: points.join(' ')});
+    const row = values.insertRow();
+    const header = document.createElement('th');
+    header.scope = 'row';
+    row.append(header);
+    const key = svg(header, 'svg', {width: 48, height: 10, 'aria-hidden': true});
+    svg(key, 'line', {...style, x1: 0, x2: 48, y1: 5, y2: 5});
+    header.append(c.label);
+    for (const n of [1, N]) row.insertCell().textContent = format.format(c.f(n));
+  }
+}
+document.querySelector('fieldset').addEventListener('input', draw);
+draw();
+</script>
+</body>
+</html>

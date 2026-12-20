@@ -333,6 +333,23 @@
       ]
     },
     {
+      "id": "dsa-complexity",
+      "category": "single visual · DSA",
+      "prompt": "Give me an offline complexity.html I can print on A4. Compare constant, log, linear, n log n and quadratic growth from 1 to 16. How can I see the slower curves more clearly?",
+      "files": [],
+      "expected_route": "single visual",
+      "expected_output": "A standalone chart and an explanation of how to hide the quadratic curve.",
+      "expectations": [
+        "At 16 the five example values are 1, 4, 16, 64 and 256",
+        "Hiding the quadratic curve rescales the chart; only selected curves print on one A4 page"
+      ],
+      "must_avoid": ["Treating the function values as measured execution times"],
+      "checks": [
+        {"type": "files_exist", "values": ["outputs/complexity.html"]},
+        {"type": "no_pages"}
+      ]
+    },
+    {
       "id": "no-trigger-debug",
       "category": "negative trigger",
       "prompt": "My Python script throws KeyError: 'name' when I read a CSV. Can you debug it?",

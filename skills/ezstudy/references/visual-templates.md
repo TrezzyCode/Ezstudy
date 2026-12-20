@@ -1,6 +1,6 @@
 # Visual templates
 
-Six templates. Pick by what the point is, not by what looks impressive: one picture explains one thing.
+Seven templates. Pick by what the point is, not by what looks impressive: one picture explains one thing.
 
 ## Contents
 - Which template
@@ -9,6 +9,7 @@ Six templates. Pick by what the point is, not by what looks impressive: one pict
 - Flow, state and sequence diagrams
 - Algorithm steps
 - Code trace table
+- Complexity comparison
 - Comparison table
 - One-page cheat sheet
 
@@ -20,6 +21,7 @@ Six templates. Pick by what the point is, not by what looks impressive: one pict
 | a process, protocol, life cycle, pipeline | Flow / state / sequence | Mermaid | — |
 | how an algorithm moves data (sort, search, BFS/DFS, Dijkstra, DP table) | Algorithm steps | Markdown step table | `algo_steps.py` → step-through HTML |
 | what code does line by line, recursion, call stack | Code trace table | Markdown table | `code_trace.py` → HTML with call stack |
+| growth as input size changes | Complexity comparison | Function values | `assets/templates/complexity.html` |
 | two to four easily confused things (TCP/UDP, process/thread) | Comparison table | Markdown table | `study_sheets.py compare` → HTML |
 | everything for the last look before the exam | One-page cheat sheet | Markdown list | `study_sheets.py cheatsheet` → A4 HTML |
 
@@ -155,6 +157,13 @@ python scripts/code_trace.py snippet.py --call "fact(3)" --out trace.html --md t
 {"title": "swap(&a, &b)", "language": "c", "code": "void swap(int *x, int *y) {\n  int t = *x;\n  *x = *y;\n  *y = t;\n}",
  "rows": [{"line": 2, "func": "swap(x=&a, y=&b)", "depth": 1, "stack": ["main", "swap(x=&a, y=&b)"], "changes": {"t": "1"}}]}
 ```
+
+## Complexity comparison
+
+Copy `assets/templates/complexity.html` as a single file and open it offline. Select the curves
+and set N (2–128); the chart samples every integer from 1 to N. Hide n² to rescale the other
+curves. Print the current selection on A4. For a custom starting size and the shared stylesheet,
+use `_common.render_template("complexity.html", {"N": 32})` from `scripts/`.
 
 ## Comparison table
 
