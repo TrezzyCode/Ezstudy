@@ -43,13 +43,26 @@ class CommonTest(unittest.TestCase):
         self.assertEqual(json.loads(blob)["x"], "</script><script>alert(1)</script> & <!--")
 
     def test_every_template_has_both_placeholders(self):
-        for name in ("algo-steps.html", "code-trace.html", "compare.html", "cheatsheet.html"):
+        for name in ("algo-steps.html", "code-trace.html", "compare.html", "cheatsheet.html",
+                     "complexity.html"):
             text = (TEMPLATES / name).read_text(encoding="utf-8")
             self.assertIn("/*EZSTUDY_BASE_CSS*/", text, name)
             self.assertIn("/*EZSTUDY_DATA*/", text, name)
             self.assertNotIn("innerHTML", text, f"{name}: render with textContent")
             self.assertNotRegex(text, r"\son[a-z]+=", f"{name}: use addEventListener")
             self.assertNotRegex(text, r"(src|href)=[\"']https?://", f"{name}: no network requests")
+
+    def test_complexity_chart_is_printable_and_self_contained(self):
+        html = _common.render_template("complexity.html", {"N": 32})
+        self.assertNotIn("/*EZSTUDY_", html)
+        self.assertIn('{"N": 32}', html)
+        self.assertNotRegex(html, r"<link|<script[^>]+src=|@import|fetch\(")
+        self.assertRegex(html, r"@page\s*\{[^}]*size:\s*A4")
+        self.assertIn("@media print", html)
+        for label in ("O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n²)"):
+            self.assertIn(label, html)
+        self.assertIn("Math.log2(n)", html)
+        self.assertIn("n * n", html)
 
 
 class AlgoStepsTest(unittest.TestCase):
