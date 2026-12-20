@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EzStudy · Question dashboard</title>
+<meta name="claude:search" content="A study practice page with multiple-choice questions and flashcards made from course slides. The student answers one question at a time, rates how sure they are, reads why each option is right or wrong, and retries misses until right. Also called a quiz, self-test or flashcard deck.">
 <style>
 /*EZSTUDY_BASE_CSS*/
 main { max-width: 760px; }
@@ -39,6 +40,12 @@ main { max-width: 760px; }
 .stat { background: var(--surface); border-radius: 10px; padding: 12px 14px; }
 .stat b { display: block; font-size: 24px; }
 .stat span { color: var(--muted); font-size: 13px; }
+.mode { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.mode button { border: 0; border-radius: 0; }
+.mode button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.front { font-size: 20px; line-height: 1.6; font-weight: 600; margin: 4px 0 16px; white-space: pre-wrap; }
+.back { border-top: 1px dashed var(--line); padding-top: 14px; margin-top: 4px; white-space: pre-wrap; line-height: 1.7; }
+.copied { color: var(--ok); font-size: 14px; align-self: center; }
 kbd { font: 12px var(--mono); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
 @media print { .opt { break-inside: avoid; } }
 </style>
@@ -48,6 +55,7 @@ kbd { font: 12px var(--mono); border: 1px solid var(--line); border-radius: 4px;
   <h1 id="title"></h1>
   <p class="sub" id="subtitle"></p>
   <div class="toolbar" role="toolbar">
+    <span class="mode" id="modes" hidden><button type="button" id="m-quiz" aria-pressed="true"></button><button type="button" id="m-cards" aria-pressed="false"></button></span>
     <button type="button" id="thinkfirst" aria-pressed="false"></button>
     <button type="button" id="lastmiss" hidden></button>
     <button type="button" id="restart"></button>
@@ -62,7 +70,7 @@ kbd { font: 12px var(--mono); border: 1px solid var(--line); border-radius: 4px;
 (function () {
   "use strict";
   var D = JSON.parse(document.getElementById("ezstudy-data").textContent);
-  var zh = D.lang !== "en";
+  var zh = (D.ui || D.lang) !== "en";
   document.documentElement.lang = zh ? "zh-CN" : "en";
   var L = zh ? {
     thinkfirst: "先想再选", lastmiss: "只练上次的错题（{n}）", restart: "重新开始", theme: "深色 / 浅色",
@@ -76,7 +84,11 @@ kbd { font: 12px var(--mono); border: 1px solid var(--line); border-radius: 4px;
     tip: "选项用 {keys} 键，把握程度用 1 / 2 / 3，下一题用 Enter。",
     subtitle: "{n} 道选择题。先选答案，再说有多确定，然后看解析。答错或没把握的题会在下一轮再出现，直到答对。",
     footer: "由 EzStudy 生成。进度只保存在这台电脑的浏览器里，页面不联网。标「补充·待核实」的题不在你的材料里，请对照课本确认。",
-    mdHead: "错题表", mdCols: "| 题目 | 正确答案 | 来源 | 第一轮 | 把握 |", status: {wrong: "答错", unsure: "答对但没把握"}
+    mdHead: "错题表", mdCols: "| 题目 | 正确答案 | 来源 | 第一轮 | 把握 |", status: {wrong: "答错", unsure: "答对但没把握"},
+    mQuiz: "选择题", mCards: "闪卡", card: "第 {i} / {n} 张", flip: "显示答案", rate: "记得怎样？", rates: ["会", "不确定", "不会"],
+    cardsSub: "{n} 张闪卡。先凭记忆在心里答，再翻面对照，最后自评。不确定和不会的会在后面再出现，直到会为止。",
+    cardTip: "空格或 Enter 翻面，1 / 2 / 3 自评。", cardsDone: "这一组闪卡都记住了", cardsFirst: "第一次就会",
+    cardsAgain: "再翻一遍", copyMd: "复制错题表", copyCsv: "复制 Anki 文本", copied: "已复制", copyFail: "复制失败，请改用下载"
   } : {
     thinkfirst: "Think first", lastmiss: "Only last time's misses ({n})", restart: "Start again", theme: "Dark / light",
     q: "Question {i} of {n}", round: "Round {r}", retry: "Round {r}: only the misses and unsure answers, {n} question(s).",
@@ -89,7 +101,11 @@ kbd { font: 12px var(--mono); border: 1px solid var(--line); border-radius: 4px;
     tip: "Keys {keys} pick an option, 1 / 2 / 3 say how sure you are, Enter goes on.",
     subtitle: "{n} multiple-choice questions. Pick an answer, say how sure you are, then read why. Misses and unsure answers come back in the next round until they are right.",
     footer: "Made by EzStudy. Progress is kept only in this browser on this computer; the page makes no network requests. Questions marked 'Supplement · verify' are not in your material; check them against the textbook.",
-    mdHead: "Mistakes", mdCols: "| Question | Answer | Source | Round 1 | Sure? |", status: {wrong: "wrong", unsure: "right but unsure"}
+    mdHead: "Mistakes", mdCols: "| Question | Answer | Source | Round 1 | Sure? |", status: {wrong: "wrong", unsure: "right but unsure"},
+    mQuiz: "Questions", mCards: "Flashcards", card: "Card {i} of {n}", flip: "Show answer", rate: "How did it go?", rates: ["Knew it", "Unsure", "No idea"],
+    cardsSub: "{n} flashcards. Answer from memory first, then flip and compare, then rate yourself. Unsure and no-idea cards come back until you know them.",
+    cardTip: "Space or Enter flips, 1 / 2 / 3 rates.", cardsDone: "You know every card in this set", cardsFirst: "Known first time",
+    cardsAgain: "Go through again", copyMd: "Copy mistakes", copyCsv: "Copy Anki text", copied: "Copied", copyFail: "Copy failed; use the download"
   };
   var LET = "ABCDE";
   var $ = function (id) { return document.getElementById(id); };
@@ -100,13 +116,15 @@ kbd { font: 12px var(--mono); border: 1px solid var(--line); border-radius: 4px;
     var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   function cite(q) { return q.supplement ? L.supp : (q.source || ""); }
 
-  var Q = D.questions;
+  var Q = D.questions || [], C = D.cards || [], mode = Q.length ? "quiz" : "cards";
   var KEY = "ezstudy-quiz:" + (D.title || "") + ":" + Q.length;
   function load() { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { return {}; } }
   function save(h) { try { localStorage.setItem(KEY, JSON.stringify(h)); } catch (e) { /* storage off: fine */ } }
 
   $("title").textContent = D.title || "Question dashboard";
-  $("subtitle").textContent = fmt(L.subtitle, {n: Q.length});
+  function setSub() { $("subtitle").textContent = mode === "quiz" ? fmt(L.subtitle, {n: Q.length}) : fmt(L.cardsSub, {n: C.length}); }
+  $("m-quiz").textContent = L.mQuiz; $("m-cards").textContent = L.mCards;
+  $("modes").hidden = !(Q.length && C.length);
   $("footer").textContent = L.footer;
   ["thinkfirst", "restart", "theme"].forEach(function (k) { $(k).textContent = L[k]; });
 
@@ -245,7 +263,9 @@ kbd { font: 12px var(--mono); border: 1px solid var(--line); border-radius: 4px;
     if (miss.length) {
       var md = el("button", null, L.mdBtn); md.type = "button"; md.addEventListener("click", function () { download("mistakes.md", mistakesMd(miss), "text/markdown"); });
       var csv = el("button", null, L.csvBtn); csv.type = "button"; csv.addEventListener("click", function () { download("anki-cards.csv", ankiCsv(miss), "text/csv"); });
-      acts.appendChild(md); acts.appendChild(csv);
+      if (!embedded) { acts.appendChild(md); acts.appendChild(csv); }
+      acts.appendChild(copyBtn(L.copyMd, function () { return mistakesMd(miss); }));
+      acts.appendChild(copyBtn(L.copyCsv, function () { return ankiCsv(miss); }));
     }
     var again = el("button", "primary", L.again); again.type = "button"; again.addEventListener("click", function () { start(allIdx()); });
     acts.appendChild(again);
@@ -275,6 +295,81 @@ kbd { font: 12px var(--mono); border: 1px solid var(--line); border-radius: 4px;
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
   }
 
+  // Downloads are blocked where the page runs inside a chat (an artifact); copying still works.
+  var embedded = (function () { try { return !!window.claude || window.self !== window.top; } catch (e) { return true; } })();
+  function copyBtn(label, text) {
+    var b = el("button", null, label); b.type = "button";
+    b.addEventListener("click", function () {
+      var done = function (ok) { var s = el("span", "copied", ok ? L.copied : L.copyFail); b.after(s); setTimeout(function () { s.remove(); }, 2500); };
+      try { navigator.clipboard.writeText(text()).then(function () { done(true); }, function () { done(false); }); } catch (e) { done(false); }
+    });
+    return b;
+  }
+
+  // ---------------------------------------------------------------- flashcards
+  var cq, cpos, cfirst, cstate, cagain;
+  function startCards() { cq = shuffle(C.map(function (_, i) { return i; })); cpos = 0; cfirst = {}; cagain = []; showCard(); }
+  function showCard() {
+    var ci = cq[cpos], c = C[ci], stage = $("stage");
+    cstate = {ci: ci, flipped: false};
+    stage.textContent = "";
+    $("progress").style.width = Math.round(100 * cpos / cq.length) + "%";
+    var card = el("section", "card"), meta = el("div", "meta");
+    meta.appendChild(el("span", null, fmt(L.card, {i: cpos + 1, n: cq.length})));
+    if (cite(c)) meta.appendChild(el("span", c.supplement ? "badge supp" : "badge", cite(c)));
+    card.appendChild(meta);
+    card.appendChild(el("p", "front", c.front));
+    var flip = el("button", "primary", L.flip); flip.type = "button";
+    flip.addEventListener("click", flipCard); card.appendChild(flip);
+    cstate.card = card; cstate.flip = flip;
+    stage.appendChild(card);
+    stage.appendChild(el("p", "sub", L.cardTip));
+    flip.focus();
+  }
+  function flipCard() {
+    if (!cstate || cstate.flipped) return;
+    cstate.flipped = true; cstate.flip.remove();
+    var c = C[cstate.ci];
+    cstate.card.appendChild(el("div", "back", c.back));
+    var ask = el("div", "ask"); ask.appendChild(el("span", null, L.rate));
+    L.rates.forEach(function (r, ri) { var b = el("button", ri ? null : "primary", r); b.type = "button";
+      b.addEventListener("click", function () { rateCard(ri); }); ask.appendChild(b); });
+    cstate.card.appendChild(ask); ask.querySelector("button").focus();
+  }
+  function rateCard(ri) {
+    if (!cstate || !cstate.flipped || cstate.rated) return;
+    cstate.rated = true;
+    if (!(cstate.ci in cfirst)) cfirst[cstate.ci] = ri;
+    if (ri > 0) cagain.push(cstate.ci);
+    cpos++;
+    if (cpos < cq.length) { showCard(); return; }
+    if (cagain.length) { cq = shuffle(cagain); cagain = []; cpos = 0; showCard(); return; }
+    cardsDone();
+  }
+  function cardsDone() {
+    var stage = $("stage"); stage.textContent = ""; cstate = null;
+    $("progress").style.width = "100%";
+    stage.appendChild(el("h2", null, L.cardsDone));
+    var keys = Object.keys(cfirst).map(Number), known = keys.filter(function (i) { return cfirst[i] === 0; }).length;
+    var stats = el("div", "stats"), d = el("div", "stat");
+    d.appendChild(el("b", null, known + " / " + keys.length)); d.appendChild(el("span", null, L.cardsFirst));
+    stats.appendChild(d); stage.appendChild(stats);
+    var hard = keys.filter(function (i) { return cfirst[i] > 0; });
+    var acts = el("div", "actions");
+    if (hard.length) acts.appendChild(copyBtn(L.copyCsv, function () {
+      return hard.map(function (i) { var c = C[i];
+        return [c.front, String(c.back).replace(/\n/g, "<br>") + (cite(c) ? "<br>(" + cite(c) + ")" : ""), c.point || ""].map(csvField).join(","); }).join("\n") + "\n"; }));
+    var again = el("button", "primary", L.cardsAgain); again.type = "button"; again.addEventListener("click", startCards);
+    acts.appendChild(again); stage.appendChild(acts);
+  }
+  function setMode(m) {
+    mode = m; $("m-quiz").setAttribute("aria-pressed", String(m === "quiz")); $("m-cards").setAttribute("aria-pressed", String(m === "cards"));
+    $("thinkfirst").hidden = m !== "quiz"; refreshLastMiss(); setSub();
+    if (m === "quiz") { cstate = null; start(allIdx()); } else { state = null; startCards(); }
+  }
+  $("m-quiz").addEventListener("click", function () { if (mode !== "quiz") setMode("quiz"); });
+  $("m-cards").addEventListener("click", function () { if (mode !== "cards") setMode("cards"); });
+
   function lastMisses() {
     var h = load();
     return Q.map(function (q, i) { return [q, i]; }).filter(function (x) { var r = h[x[0].id || String(x[1])]; return r && r.last === "miss"; })
@@ -282,7 +377,7 @@ kbd { font: 12px var(--mono); border: 1px solid var(--line); border-radius: 4px;
   }
   function refreshLastMiss() {
     var m = lastMisses(), b = $("lastmiss");
-    b.hidden = !m.length; b.textContent = fmt(L.lastmiss, {n: m.length});
+    b.hidden = !m.length || mode !== "quiz"; b.textContent = fmt(L.lastmiss, {n: m.length});
   }
 
   $("thinkfirst").addEventListener("click", function () {
@@ -290,22 +385,27 @@ kbd { font: 12px var(--mono); border: 1px solid var(--line); border-radius: 4px;
     if (state && state.picked === null && state.conf === null) showQuestion();
   });
   $("lastmiss").addEventListener("click", function () { var m = lastMisses(); if (m.length) start(m); });
-  $("restart").addEventListener("click", function () { start(allIdx()); });
+  $("restart").addEventListener("click", function () { if (mode === "quiz") start(allIdx()); else startCards(); });
   $("theme").addEventListener("click", function () {
     var root = document.documentElement, dark = root.dataset.theme ? root.dataset.theme === "dark"
       : window.matchMedia("(prefers-color-scheme: dark)").matches;
     root.dataset.theme = dark ? "light" : "dark";
   });
   document.addEventListener("keydown", function (e) {
-    if (!state || e.target.tagName === "INPUT" || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.target.tagName === "INPUT" || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (mode === "cards" && cstate) {
+      if (!cstate.flipped && (e.key === " " || e.key === "Enter")) { e.preventDefault(); flipCard(); return; }
+      if (cstate.flipped && /^[1-3]$/.test(e.key)) { rateCard(Number(e.key) - 1); return; }
+      return;
+    }
+    if (!state) return;
     var k = LET.indexOf(e.key.toUpperCase());
     if (state.shown && state.conf === null && k >= 0 && k < state.buttons.length) { pick(k); return; }
     if (state.picked !== null && state.conf === null && /^[1-3]$/.test(e.key)) { decide(Number(e.key) - 1); return; }
     if (e.key === "Enter" && state.conf !== null && document.activeElement.tagName !== "BUTTON") advance();
   });
 
-  refreshLastMiss();
-  start(allIdx());
+  setMode(mode);
 })();
 </script>
 </body>

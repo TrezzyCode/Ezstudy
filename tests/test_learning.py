@@ -195,6 +195,16 @@ class QuizTest(unittest.TestCase):
         self.assertNotIn("</script><script>alert(1)", page)
         self.assertNotIn("http://", page.replace("http://www.w3.org", ""))
 
+    def test_flashcards_need_front_back_source_and_reach_the_page_and_anki(self):
+        data = {"lang": "en", "ui": "zh", "questions": [], "cards": [
+            {"id": "c1", "front": "Define paradigm", "back": "A pattern, example or sample.", "source": "p.6"}]}
+        self.assertEqual(quiz.validate(data)[0], [])
+        bad = {"cards": [{"id": "c2", "front": "x", "back": ""}]}
+        errs = quiz.validate(bad)[0]
+        self.assertTrue(any("front" in e for e in errs) and any("source" in e for e in errs))
+        self.assertIn("Define paradigm", quiz.anki_csv(data))
+        self.assertIn("Define paradigm", quiz.quiz_md(data))
+
     def test_anki_csv_has_front_back_point(self):
         rows = quiz.anki_csv(self.data).strip().splitlines()
         self.assertEqual(len(rows), len(self.data["questions"]))

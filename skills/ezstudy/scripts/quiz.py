@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Question dashboard: multiple-choice questions from the slides or past papers, as a
-self-contained practice page and as Markdown for chat.
+"""Question dashboard: multiple-choice questions and flashcards from the slides or past papers,
+as a self-contained practice page and as Markdown for chat.
 
   quiz.py questions.json [--out quiz.html] [--md quiz.md] [--anki cards.csv]
 
 The page shows one question at a time, asks how sure the student is, gives feedback right
 after each answer (why the right option is right, why each wrong one is wrong, the page),
-then repeats every miss and unsure answer until all are right. Progress stays in the
+then repeats every miss and unsure answer until all are right. Optional flashcards ("cards":
+front, back, source) get their own mode: recall, show the back, rate it; the ones not known
+come back until known. Progress stays in the
 browser on this computer; the page makes no network requests. Input format:
 references/question-dashboard.md. Standard library only.
 """
@@ -27,9 +29,9 @@ CATCH_ALL = re.compile(r"(以上(都|皆|全部)?(对|正确|错|不对|都不�
 
 T = {
     "zh": {"supp": "补充·待核实", "answer": "答案", "why": "为什么", "wrong": "错误选项", "src": "来源",
-           "past": "仿", "md_hint": "先自己选，再展开答案。"},
+           "past": "仿", "md_hint": "先自己选，再展开答案。", "cards": "闪卡", "back": "背面"},
     "en": {"supp": "Supplement · verify", "answer": "Answer", "why": "Why", "wrong": "Wrong options", "src": "Source",
-           "past": "Like", "md_hint": "Choose first, then open the answer."},
+           "past": "Like", "md_hint": "Choose first, then open the answer.", "cards": "Flashcards", "back": "Back"},
 }
 
 
@@ -42,11 +44,19 @@ def cite(q: dict, lang: str) -> str:
 def validate(data: dict) -> tuple[list[str], list[str]]:
     """(errors, warnings). Errors stop the page; warnings are worth fixing."""
     errs, warns = [], []
-    qs = data.get("questions")
-    if not isinstance(qs, list) or not qs:
-        return ["'questions' must be a non-empty list"], warns
-    if data.get("lang", "zh") not in T:
-        errs.append("'lang' must be 'zh' or 'en'")
+    qs = data.get("questions", [])
+    cards = data.get("cards", [])
+    if not isinstance(qs, list) or not isinstance(cards, list) or not (qs or cards):
+        return ["'questions' (and/or 'cards') must be a non-empty list"], warns
+    for key in ("lang", "ui"):
+        if data.get(key, "zh") not in T:
+            errs.append(f"'{key}' must be 'zh' or 'en'")
+    for k, c in enumerate(cards, 1):
+        cid = c.get("id") or f"#{k}"
+        if not str(c.get("front", "")).strip() or not str(c.get("back", "")).strip():
+            errs.append(f"card {cid}: needs 'front' and 'back'")
+        if not (c.get("source") or c.get("supplement")):
+            errs.append(f"card {cid}: needs 'source' (p.N) or 'supplement': true")
     seen, positions = set(), []
     for k, q in enumerate(qs, 1):
         qid = q.get("id") or f"#{k}"
@@ -89,7 +99,7 @@ def quiz_md(data: dict) -> str:
     lang = data.get("lang", "zh")
     t = T[lang]
     out = [f"# {data.get('title', 'Quiz')}", "", t["md_hint"], ""]
-    for n, q in enumerate(data["questions"], 1):
+    for n, q in enumerate(data.get("questions", []), 1):
         src = cite(q, lang)
         past = f" · {t['past']} {q['past_paper']}" if q.get("past_paper") else ""
         out += [f"**{n}. {q['stem']}**" + (f" · {src}" if src else "") + past, ""]
@@ -101,6 +111,12 @@ def quiz_md(data: dict) -> str:
         if wrong:
             out += ["", f"{t['wrong']}{colon}" + sep.join(w.rstrip("。；;") for w in wrong) + ("。" if lang == "zh" else "")]
         out += ["", "</details>", ""]
+    if data.get("cards"):
+        out += [f"## {t['cards']}", ""]
+        for n, c in enumerate(data["cards"], 1):
+            src = cite(c, lang)
+            out += [f"**{n}. {c['front']}**" + (f" · {src}" if src else ""), "",
+                    f"<details><summary>{t['back']}</summary>", "", str(c["back"]), "", "</details>", ""]
     return "\n".join(out)
 
 
@@ -109,7 +125,10 @@ def anki_csv(data: dict) -> str:
     lang = data.get("lang", "zh")
     buf = io.StringIO()
     w = csv.writer(buf)
-    for q in data["questions"]:
+    for c in data.get("cards", []):
+        src = cite(c, lang)
+        w.writerow([c["front"], str(c["back"]).replace("\n", "<br>") + (f"<br>({src})" if src else ""), c.get("point", "")])
+    for q in data.get("questions", []):
         front = q["stem"] + "<br>" + "<br>".join(f"{LETTERS[i]}. {o}" for i, o in enumerate(q["options"]))
         src = cite(q, lang)
         back = f"{LETTERS[q['answer']]}. {q['options'][q['answer']]}<br>{q['explain']}" + (f"<br>({src})" if src else "")
@@ -133,6 +152,9 @@ def main(argv: list[str] | None = None) -> int:
             print(f"ERROR: {e}")
         return 1
     data.setdefault("lang", "zh")
+    data.setdefault("ui", data["lang"])
+    data.setdefault("questions", [])
+    data.setdefault("cards", [])
     html = render_template("quiz.html", data) if args.out else None
     if args.anki:
         args.anki.parent.mkdir(parents=True, exist_ok=True)

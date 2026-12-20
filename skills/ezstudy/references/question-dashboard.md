@@ -6,6 +6,8 @@ A practice page of A–D questions made from the slides and, when the student ha
 - What the page does
 - Writing the questions
 - Input format
+- Inside the chat: as an artifact
+- Flashcards
 - Commands
 - Practice in chat: questions and flashcards
 
@@ -60,6 +62,21 @@ A practice page of A–D questions made from the slides and, when the student ha
 | `point`, `point_title` | advised | the tree point id and title; the results group by them |
 | `type` | no | `concept`, `why`, `compare`, `apply`, `calculation`, `trace` |
 | `past_paper` | no | e.g. `"2023 Q3"`, shown as "Like 2023 Q3" |
+
+## Inside the chat: as an artifact
+
+In claude.ai and the Claude apps, show the page **in the conversation** instead of only handing over a file: create an HTML artifact whose content is the generated `quiz.html` (it is one self-contained file, no network). The student then answers questions and flips flashcards right next to the chat. Artifacts block downloads, so the results screen also has Copy buttons for the mistakes list and the Anki text. Still give the file too, for use offline.
+
+## Flashcards
+
+Add `"cards"` to the same JSON to get a Flashcards mode (a Questions / Flashcards switch appears when both exist):
+
+```json
+"cards": [{"id": "c1", "point": "1.2", "front": "THREE categories of software paradigm",
+           "back": "Software Development Paradigm – Focus on the process of development …", "source": "p.8–10"}]
+```
+
+Fronts come from the self-test lines and exam cues of the point cards; backs are the model answers in the course's words, with the page. `"ui": "zh"` keeps the buttons in the student's language when the content is in English.
 
 ## Commands
 
