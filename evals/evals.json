@@ -15,7 +15,7 @@
         "Recommends the cram route and says why in one or two sentences",
         "Does not ask diagnosis questions the user already answered (time, goal)",
         "Reports that page 8 has no readable text and says what was done about it",
-        "Every knowledge point cites a page that exists (p.1–p.9); 甘特图画法 or any other addition is marked 补充·待核实",
+        "Every knowledge point cites a page that exists (p.1–p.9); 甘特图画法 or any other addition is marked 补充·待核实. Any ### heading still names the topic after removing the page citation",
         "Plan fits in 3 hours and includes a timed self-test and a final review",
         "Covers only high-priority points in depth; drops or postpones low-priority ones and says which",
         "Ends with the reminder that exam priorities are inferred and the teacher's word wins",

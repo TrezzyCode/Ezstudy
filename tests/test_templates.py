@@ -332,6 +332,17 @@ class ExportLayoutTest(unittest.TestCase):
         for expected in ("7 columns", "100-character line", "2 top-level", "raw HTML <div>", "export question"):
             self.assertIn(expected, text)
 
+    def test_lint_warns_only_when_a_citation_leaves_an_empty_card_heading(self):
+        for heading in ("p.4", "**p.4**", "p.4–6"):
+            with self.subTest(heading=heading):
+                md = f"# Notes\n\n## Scheduling\n\n### {heading}\n\nExample.\n"
+                warnings = export_notes.lint_markdown(md, export_notes.parse_markdown(md, Path(".")))
+                self.assertEqual(len(warnings), 1)
+                self.assertIn("card title", warnings[0])
+                self.assertIn("p.4", warnings[0])
+        md = "# Notes\n\n## Scheduling\n\n### Turnaround time · p.4\n\nExample.\n"
+        self.assertEqual(export_notes.lint_markdown(md, export_notes.parse_markdown(md, Path("."))), [])
+
     def test_clean_notes_pass_lint(self):
         md = "# T\n\n## A\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n<details>\n<summary>Answers</summary>\n\n- x\n\n</details>\n"
         self.assertEqual(export_notes.lint_markdown(md, export_notes.parse_markdown(md, Path("."))), [])
