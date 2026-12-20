@@ -12,6 +12,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "skills" / "ezstudy" / "scripts"
@@ -85,6 +86,22 @@ class ExtractTest(unittest.TestCase):
         self.assertTrue(any("worked example" in r for r in by_page[5]["reasons"]))
         self.assertTrue(any("summary" in r for r in by_page[9]["reasons"]))
         self.assertEqual(by_page[8]["hint"], "low")           # the image-only slide
+
+    def test_unread_image_path_is_portable_with_or_without_ocr(self):
+        for text in ("", "Text recovered from a scanned page. " * 4):
+            with self.subTest(ocr=bool(text)), tempfile.TemporaryDirectory() as tmp:
+                data = copy.deepcopy(self.data)
+                page = data["files"][0]["pages"][7]
+                pdf = Path(tmp) / "lecture.pdf"
+                with patch.object(extract_slides, "_to_pdf", return_value=pdf), \
+                     patch.object(extract_slides, "_render_page", return_value=True), \
+                     patch.object(extract_slides, "_ocr", return_value=text):
+                    extract_slides.render_unread(data, {"s1": pdf}, Path(tmp))
+                self.assertEqual(page["image"], "unread-pages/s1-p8.png")
+                self.assertIn("Page image for visual reading: unread-pages/s1-p8.png",
+                              extract_slides.to_markdown(data))
+                self.assertEqual(bool(page.get("ocr")), bool(text))
+                self.assertEqual(page["unread"], not text)
 
     @unittest.skipUnless(extract_slides.shutil.which("pdftoppm"), "pdftoppm not installed")
     def test_unread_pdf_page_is_rendered_for_visual_reading(self):
