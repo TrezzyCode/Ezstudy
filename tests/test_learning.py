@@ -115,6 +115,17 @@ class PointCardTest(unittest.TestCase):
         self.assertEqual(len(answers), len(base_answers))
         self.assertIn("Model answer", "".join(export_notes._texts(answers[0][5])))
 
+    def test_key_sentences_replace_keywords_and_need_bold(self):
+        md = ("# N\n\n## S\n\n### Paradigm · p.6\n- Key points:\n"
+              "  - Software paradigm **refers to** a **theoretical framework**.\n  - 软件范式是一个理论框架。\n"
+              "- Example: OOP for a hotel system.\n- Self-test: define it.\n")
+        self.assertEqual(export_notes.lint_markdown(md, blocks(md)), [])
+        html = export_notes.to_html(blocks(md), "N", "C")
+        self.assertIn('class="f f-pts"', html)
+        self.assertIn('class="tr"', html)
+        plain_md = md.replace("**", "")
+        self.assertTrue(any("bold" in p for p in export_notes.lint_markdown(plain_md, blocks(plain_md))))
+
     def test_bilingual_notes_with_english_model_answers_count_as_english(self):
         md = ("# Software Paradigm · 冲刺笔记\n\n**怎么用**：英文是 slide 原句。\n\n### Categories · p.8\n"
               "- Keywords: development · design · programming\n"

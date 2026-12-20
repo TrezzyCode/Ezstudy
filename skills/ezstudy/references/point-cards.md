@@ -5,6 +5,7 @@ Every knowledge point in the notes, in every route, is one card with four lines 
 ## Contents
 - The card
 - The four lines
+- Key sentences instead of a Keywords line
 - Theory points and algorithm points
 - Answers
 - Exam cue index
@@ -39,6 +40,27 @@ Chinese labels work the same: `关键词：` `例子：` `题眼：` `自测：`
 | **Self-test** / 自测 | one question to answer before opening the answer | Never a yes/no question. Rotate the kinds below. |
 
 The export prints the four lines as a labelled column: keywords as small tags, exam cues on a pale tint, the self-test in blue with three boxes to tick (Got it / Unsure / No idea, 会 / 不确定 / 不会). Unsure and No idea go on the mistakes list (modes.md, "Retest").
+
+## Key sentences instead of a Keywords line
+
+Isolated keywords lose the sentence that earns the mark. For theory points, and whenever the student will write answers in the slides' words, replace the Keywords line with **Key points**: the slide's own sentence, trimmed to its key words and the words that belong with them, with the key words in **bold**.
+
+```markdown
+### Software paradigm · p.6
+- Key points:
+  - Software paradigm **refers to** a **theoretical framework** guiding the **development and structure** of software systems.
+  - 软件范式指的是一个理论框架，指导软件系统的开发和结构。
+- Example: e.g. the object-oriented paradigm guides developers to structure a hotel booking system as objects. (Supplement · verify)
+  - 例如：面向对象范式指导开发者把酒店订房系统组织成对象。
+- Exam cues: "define the term software paradigm"
+- Self-test: write the definition from memory.
+```
+
+- Trim, don't paraphrase: drop filler ("It is a process that involves…", "In other words"), keep the slide's terms and verbs in their order. 1–3 bold terms per sentence; the export highlights them.
+- One sentence per sub-item. When the student wants a bilingual layout, put the translation as the next sub-item; the export prints it in a muted colour under the English line. Do the same under the Example line and in the answers (English line, then its translation as a nested bullet).
+- **Example = one that scores**: a sentence the student could write in the exam to earn the "example" mark, tied to the point (the slide's own example first, else a scenario from the past papers, else a supplement marked "Supplement · verify").
+- The answers keep the full slide sentences (what to write), each with its page, so the card is for learning and the answer is for writing.
+- The lint accepts a card with a Key points line instead of Keywords; it warns when the key sentences have no bold words.
 
 ## Theory points and algorithm points
 

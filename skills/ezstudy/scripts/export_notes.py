@@ -184,6 +184,9 @@ def parse_markdown(src: str, base: Path) -> list[tuple]:
 
 FIELD_RE = [
     ("kw", re.compile(r"^\s*(关键词|关键字|Keywords?|Key ?words?)\s*[:：]\s*", re.I)),
+    # Key sentences: the slide's own sentence, trimmed to its key words (in bold) and the words that go with them,
+    # one per sub-item; a translation may follow each sentence as the next sub-item.
+    ("pts", re.compile(r"^\s*(要点|关键句|Key points?|Key sentences?)\s*[:：]\s*", re.I)),
     ("ex", re.compile(r"^\s*(例子|举例|Example)\s*[:：]\s*", re.I)),
     ("cue", re.compile(r"^\s*(题眼|Exam cues?|Question cues?|Cues?)\s*[:：]\s*", re.I)),
     ("test", re.compile(r"^\s*(自测|Self-test|Self test|Check)\s*[:：]\s*", re.I)),
@@ -212,6 +215,17 @@ def field_of(runs: list[Run]) -> tuple[str, str, list[Run]] | None:
         if m:
             return key, m.group(1), strip_prefix(runs, m.end())
     return None
+
+
+def zh_line(runs: list[Run]) -> bool:
+    """A line that is mostly Chinese (a translation under an English sentence)."""
+    t = plain(runs)
+    cjk = sum("\u4e00" <= ch <= "\u9fff" for ch in t)
+    return cjk > 0 and cjk * 2 >= sum(ch.isascii() and ch.isalpha() for ch in t)
+
+
+def bold_terms(runs: list[Run]) -> list[str]:
+    return [t.strip() for t, st, _ in runs if "b" in st and t.strip()]
 
 
 def keywords(runs: list[Run]) -> list[str]:
@@ -385,7 +399,11 @@ def lint_markdown(src: str, blocks: list[tuple]) -> list[str]:
             continue
         name = plain(item[3])[:30]
         kws = [k for key, _, value, _ in rows if key == "kw" for k in keywords(value)]
-        if len(kws) < 3:
+        if any(key == "pts" for key, _, _, _ in rows):
+            # Key sentences carry their key words in bold instead of a Keywords line.
+            if not [t for key, _, value, subs in rows if key == "pts" for r in [value] + subs for t in bold_terms(r)]:
+                out.append(f"card '{name}' has key sentences with no **bold** key words; bold 1 to 3 per sentence")
+        elif len(kws) < 3:
             out.append(f"card '{name}' has {len(kws)} keyword(s); give 3 to 5 (关键词 / Keywords line)")
         elif len(kws) > 5:
             out.append(f"card '{name}' has {len(kws)} keywords; keep 3 to 5 so they can be taken in at a glance")
@@ -563,7 +581,8 @@ def fields_html(rows: list[tuple]) -> str:
             lang = "zh" if is_cjk(label) else "en"
             val += '<span class="conf">' + "".join(f"<span>{c}</span>" for c in CONFIDENCE[lang]) + "</span>"
         if subs:
-            val += "<ul>" + "".join(f"<li>{runs_html(r)}</li>" for r in subs) + "</ul>"
+            val += "<ul>" + "".join(f'<li class="tr">{runs_html(r)}</li>' if zh_line(r) else f"<li>{runs_html(r)}</li>"
+                                    for r in subs) + "</ul>"
         out.append(f'<div class="f f-{key}"><span class="lab">{html.escape(label)}</span><span class="val">{val}</span></div>')
     return f'<div class="fields">{"".join(out)}</div>'
 
@@ -577,6 +596,8 @@ FIELDS_CSS = """
   padding: 0 2.2mm; margin: 0 1.2mm .8mm 0; line-height: 1.6; }
 .f-cue .val { justify-self: start; background: #fbf3e2; border-radius: 2mm; padding: .2mm 2mm; }
 .f-test .val { color: #2f5f9e; }
+.f .val li.tr { list-style: none; color: #7a6f64; font-size: .93em; margin-top: -.6mm; }
+.f-pts .val > ul { margin-top: 0; }
 .conf { display: inline-flex; gap: 3mm; margin-left: 3mm; font-size: .8em; color: #8a8178; white-space: nowrap; }
 .conf span::before { content: ""; display: inline-block; width: 2.6mm; height: 2.6mm; border: .5pt solid #b9ad9e;
   border-radius: .6mm; margin-right: 1mm; vertical-align: -.2mm; }
@@ -1061,6 +1082,8 @@ def pdf_reportlab(blocks: list[tuple], title: str, course: str, out: Path, style
                               ("RIGHTPADDING", (0, 0), (-1, -1), 0), ("TOPPADDING", (0, 0), (-1, -1), 1.2),
                               ("BOTTOMPADDING", (0, 0), (-1, -1), 1.2)]
             for r, (key, label, value, subs) in enumerate(b[1]):
+                if not plain(value).strip() and subs:   # "Key points:" with its sentences below
+                    value, subs = [("– ", frozenset(), None)] + list(subs[0]), subs[1:]
                 if key == "kw":
                     val = " ".join(f'<font backColor="#EAF1FB" color="#2F5F9E">&nbsp;{html.escape(k)}&nbsp;</font>'
                                    for k in keywords(value))
@@ -1073,7 +1096,8 @@ def pdf_reportlab(blocks: list[tuple], title: str, course: str, out: Path, style
                 if key == "cue":
                     cmds.append(("BACKGROUND", (1, r), (1, r), colors.HexColor("#FBF3E2")))
                 for sub in subs:
-                    val += "<br/>– " + rl(sub)
+                    val += ('<br/><font color="#7A6F64">&nbsp;&nbsp;&nbsp;' + rl(sub) + "</font>") if zh_line(sub) \
+                        else "<br/>– " + rl(sub)
                 rows.append([Paragraph(html.escape(label), lab_st), Paragraph(val, val_st)])
             t = Table(rows, colWidths=[19 * mm, width - 19 * mm])
             t.setStyle(TableStyle(cmds))
@@ -1359,6 +1383,8 @@ class Docx:
                 self.table(b[1], b[2], table_width)
             elif kind == "fields":
                 for key, label, value, subs in b[1]:
+                    if not plain(value).strip() and subs:   # "Key points:" with its sentences below
+                        value, subs = [("– ", frozenset(), None)] + list(subs[0]), subs[1:]
                     lab = (f'<w:r><w:rPr><w:b/><w:color w:val="8A8178"/><w:sz w:val="19"/></w:rPr>'
                            f'<w:t xml:space="preserve">{x(label)}</w:t></w:r><w:r><w:tab/></w:r>')
                     if key == "kw":
@@ -1377,8 +1403,12 @@ class Docx:
                     self.para(lab + val, None, '<w:tabs><w:tab w:val="left" w:pos="1080"/></w:tabs>'
                               '<w:ind w:left="1080" w:hanging="1080"/><w:spacing w:before="20" w:after="60"/>')
                     for sub in subs:
-                        self.para('<w:r><w:t xml:space="preserve">– </w:t></w:r>' + self.runs(sub), None,
-                                  '<w:ind w:left="1280"/><w:spacing w:before="0" w:after="40"/>')
+                        if zh_line(sub):
+                            self.para(self.runs(sub, "7A6F64"), None,
+                                      '<w:ind w:left="1480"/><w:spacing w:before="0" w:after="60"/>')
+                        else:
+                            self.para('<w:r><w:t xml:space="preserve">– </w:t></w:r>' + self.runs(sub), None,
+                                      '<w:ind w:left="1280"/><w:spacing w:before="0" w:after="0"/>')
             elif kind == "hr":
                 self.para("", None, f'<w:pBdr><w:bottom w:val="single" w:sz="4" w:space="1" w:color="{C["line"]}"/></w:pBdr>')
             elif kind == "img":
