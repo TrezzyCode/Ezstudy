@@ -102,6 +102,28 @@ class PointCardTest(unittest.TestCase):
         zh = "# 笔记\n\n路线：考前两天。\n"
         self.assertIn("lang='zh'", export_notes.to_html(blocks(zh), "笔记", "C"))
 
+    def test_bold_label_inside_answers_stays_in_the_answer(self):
+        md = CARD_EN.replace("<details><summary>Answers</summary>\n",
+                             "<details><summary>Answers</summary>\n\n**Model answer (slide words)**\n")
+        def kinds(text):
+            items = export_notes.notebook_layout(blocks(text))
+            return [it for it in items if it[0] == "box" and it[1] == "card"], \
+                [it for it in items if it[0] == "box" and it[1] == "answer"]
+        cards, answers = kinds(md)
+        base_cards, base_answers = kinds(CARD_EN)
+        self.assertEqual(len(cards), len(base_cards))
+        self.assertEqual(len(answers), len(base_answers))
+        self.assertIn("Model answer", "".join(export_notes._texts(answers[0][5])))
+
+    def test_bilingual_notes_with_english_model_answers_count_as_english(self):
+        md = ("# Software Paradigm · 冲刺笔记\n\n**怎么用**：英文是 slide 原句。\n\n### Categories · p.8\n"
+              "- Keywords: development · design · programming\n"
+              "  - 中文：从大到小三层\n- Self-test: name the three categories.\n\n"
+              "Software Development Paradigm: Focus on the process of development (like SDLC). "
+              "Includes all engineering concepts related to software development are applied.\n")
+        self.assertEqual(export_notes.page_lang("Software Paradigm", blocks(md)), "en")
+        self.assertEqual(export_notes.page_lang("笔记", blocks("# 笔记\n\n周转时间 = 完成时间 − 到达时间，用 FCFS 算。\n")), "zh")
+
     def test_word_and_reportlab_render_fields(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "n.docx"

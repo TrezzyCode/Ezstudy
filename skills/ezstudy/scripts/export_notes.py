@@ -664,6 +664,10 @@ def notebook_layout(blocks: list[tuple]) -> list[tuple]:
             title, page = head
             kind = box_kind(title)
             number = None
+            if kind == "card" and b[0] == "p" and box and box[1] == "answer":
+                # A bold sub-label inside an answer ("**Model answer**"), not a new card.
+                box[5].append(b)
+                continue
             if kind == "card":
                 card_no += 1
                 number = card_no
@@ -809,9 +813,22 @@ a { color: #3b7dd8; text-decoration: none; }
 STYLES_AVAILABLE = ("notebook", "plain")
 
 
+def _texts(x) -> list[str]:
+    if isinstance(x, str):
+        return [x]
+    if isinstance(x, (list, tuple)):
+        return [t for item in x for t in _texts(item)]
+    return []
+
+
 def page_lang(title: str, blocks: list[tuple]) -> str:
-    """zh when the title or the opening paragraphs are Chinese, else en (sets spacing and justification)."""
-    return "zh" if is_cjk(title + "".join(plain(b[1]) for b in blocks[:12] if b[0] == "p")) else "en"
+    """zh when Chinese takes up more of the page than Latin text, else en (sets letter spacing and
+    justification). Bilingual notes with English model answers and short Chinese glosses count as en,
+    so English sentences are not spread out by the Chinese letter spacing."""
+    text = title + "".join(_texts(blocks))
+    cjk = sum("\u4e00" <= ch <= "\u9fff" for ch in text)
+    latin = sum(ch.isascii() and ch.isalpha() for ch in text)
+    return "zh" if cjk * 2 >= latin else "en"
 
 
 def to_html(blocks: list[tuple], title: str, course: str, style: str = "notebook", font_file: Path | None = None) -> str:
