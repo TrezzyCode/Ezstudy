@@ -177,7 +177,88 @@ def parse_markdown(src: str, base: Path) -> list[tuple]:
         para.append(line)
         i += 1
     flush()
-    return blocks
+    return mark_fields(blocks)
+
+
+# ---- point fields: "关键词：… / 例子：… / 题眼：… / 自测：…" lines under a card print as a labelled grid
+
+FIELD_RE = [
+    ("kw", re.compile(r"^\s*(关键词|关键字|Keywords?|Key ?words?)\s*[:：]\s*", re.I)),
+    # Key sentences: the slide's own sentence, trimmed to its key words (in bold) and the words that go with them,
+    # one per sub-item; a translation may follow each sentence as the next sub-item.
+    ("pts", re.compile(r"^\s*(要点|关键句|Key points?|Key sentences?)\s*[:：]\s*", re.I)),
+    ("ex", re.compile(r"^\s*(例子|举例|Example)\s*[:：]\s*", re.I)),
+    ("cue", re.compile(r"^\s*(题眼|Exam cues?|Question cues?|Cues?)\s*[:：]\s*", re.I)),
+    ("test", re.compile(r"^\s*(自测|Self-test|Self test|Check)\s*[:：]\s*", re.I)),
+]
+KW_SPLIT = re.compile(r"\s*[·・、]\s*|\s*[,，;；]\s*")
+CONFIDENCE = {"zh": ("会", "不确定", "不会"), "en": ("Got it", "Unsure", "No idea")}
+
+
+def strip_prefix(runs: list[Run], n: int) -> list[Run]:
+    """Drop the first n characters of a run list."""
+    out = []
+    for t, st, h in runs:
+        if n >= len(t):
+            n -= len(t)
+            continue
+        out.append((t[n:], st, h))
+        n = 0
+    return out
+
+
+def field_of(runs: list[Run]) -> tuple[str, str, list[Run]] | None:
+    """("kw", "关键词", value runs) when a list item starts with a field label."""
+    text = plain(runs)
+    for key, rx in FIELD_RE:
+        m = rx.match(text)
+        if m:
+            return key, m.group(1), strip_prefix(runs, m.end())
+    return None
+
+
+def zh_line(runs: list[Run]) -> bool:
+    """A line that is mostly Chinese (a translation under an English sentence)."""
+    t = plain(runs)
+    cjk = sum("\u4e00" <= ch <= "\u9fff" for ch in t)
+    return cjk > 0 and cjk * 2 >= sum(ch.isascii() and ch.isalpha() for ch in t)
+
+
+def bold_terms(runs: list[Run]) -> list[str]:
+    return [t.strip() for t, st, _ in runs if "b" in st and t.strip()]
+
+
+def keywords(runs: list[Run]) -> list[str]:
+    return [k for k in KW_SPLIT.split(plain(runs).strip()) if k]
+
+
+def is_cjk(s: str) -> bool:
+    return any("\u4e00" <= ch <= "\u9fff" for ch in s)
+
+
+def mark_fields(blocks: list[tuple]) -> list[tuple]:
+    """Turn runs of field items in a bullet list into ("fields", [(key, label, value runs, sub-item runs)]).
+    Other items stay a normal list, in order."""
+    out: list[tuple] = []
+    for b in blocks:
+        if b[0] != "ul" or not any(lv == 0 and field_of(r) for lv, _, r in b[1]):
+            out.append(b)
+            continue
+        cur_kind, cur = None, []
+        for lv, ordered, runs in b[1]:
+            f = field_of(runs) if lv == 0 else None
+            if lv == 1 and cur_kind == "fields" and cur:
+                cur[-1][3].append(runs)               # a sub-point under a field line
+                continue
+            kind = "fields" if f else "ul"
+            if kind != cur_kind and cur:
+                out.append(("fields", cur) if cur_kind == "fields" else ("ul", cur))
+                cur = []
+            cur_kind = kind
+            cur.append((f[0], f[1], f[2], []) if f else (lv, ordered, runs))
+        if cur:
+            out.append(("fields", cur) if cur_kind == "fields" else ("ul", cur))
+    return out
 
 
 def is_label(runs: list[Run]) -> bool:
@@ -309,6 +390,25 @@ def lint_markdown(src: str, blocks: list[tuple]) -> list[str]:
             if loose == LINT_LIMITS["loose_paragraphs"]:
                 out.append(f"section '{sec_name}' has {loose}+ paragraphs and no ### points; split it into "
                            "'### Point · p.N' cards with bullet points")
+    # Point cards written with field lines: 3-5 keywords, and a self-test question to recall before reading on.
+    for item in notebook_layout(blocks):
+        if item[0] != "box" or item[1] != "card":
+            continue
+        rows = [r for b in item[5] if b[0] == "fields" for r in b[1]]
+        if not rows:
+            continue
+        name = plain(item[3])[:30]
+        kws = [k for key, _, value, _ in rows if key == "kw" for k in keywords(value)]
+        if any(key == "pts" for key, _, _, _ in rows):
+            # Key sentences carry their key words in bold instead of a Keywords line.
+            if not [t for key, _, value, subs in rows if key == "pts" for r in [value] + subs for t in bold_terms(r)]:
+                out.append(f"card '{name}' has key sentences with no **bold** key words; bold 1 to 3 per sentence")
+        elif len(kws) < 3:
+            out.append(f"card '{name}' has {len(kws)} keyword(s); give 3 to 5 (关键词 / Keywords line)")
+        elif len(kws) > 5:
+            out.append(f"card '{name}' has {len(kws)} keywords; keep 3 to 5 so they can be taken in at a glance")
+        if not any(key == "test" for key, _, _, _ in rows):
+            out.append(f"card '{name}' has no self-test line (自测 / Self-test); add one question to recall it")
     h1 = sum(1 for b in blocks if b[0] == "h" and b[1] == 1)
     if h1 != 1:
         out.append(f"{h1} top-level '# ' headings; use exactly one (the document title)")
@@ -448,6 +548,8 @@ def block_html(b: tuple) -> str:
             sub = "".join(f"<li>{x}</li>" for x in subs)
             parts.append(f"<li>{item}" + (f"<ul>{sub}</ul>" if sub else "") + "</li>")
         return f"<{kind}>{''.join(parts)}</{kind}>"
+    if kind == "fields":
+        return fields_html(b[1])
     if kind == "code":
         return f"<pre><code>{html.escape(b[2])}</code></pre>"
     if kind == "quote":
@@ -466,6 +568,40 @@ def block_html(b: tuple) -> str:
             return f'<img src="data:{mime};base64,{data}" alt="{html.escape(b[2], quote=True)}">'
         return f"<p><em>[image not found: {html.escape(str(path.name))}]</em></p>"
     return ""
+
+
+def fields_html(rows: list[tuple]) -> str:
+    out = []
+    for key, label, value, subs in rows:
+        if key == "kw":
+            val = "".join(f'<span class="kw">{_supp_html(html.escape(k))}</span>' for k in keywords(value))
+        else:
+            val = runs_html(value)
+        if key == "test":
+            lang = "zh" if is_cjk(label) else "en"
+            val += '<span class="conf">' + "".join(f"<span>{c}</span>" for c in CONFIDENCE[lang]) + "</span>"
+        if subs:
+            val += "<ul>" + "".join(f'<li class="tr">{runs_html(r)}</li>' if zh_line(r) else f"<li>{runs_html(r)}</li>"
+                                    for r in subs) + "</ul>"
+        out.append(f'<div class="f f-{key}"><span class="lab">{html.escape(label)}</span><span class="val">{val}</span></div>')
+    return f'<div class="fields">{"".join(out)}</div>'
+
+
+FIELDS_CSS = """
+.fields { margin: 0 0 2.5mm; }
+.f { display: grid; grid-template-columns: 19mm 1fr; column-gap: 2mm; align-items: baseline; margin: 1.2mm 0; }
+.f .lab { font-size: .85em; font-weight: 700; color: #8a8178; letter-spacing: 0; }
+.f .val ul { margin: .5mm 0 0; }
+.kw { display: inline-block; font-size: .92em; background: #eaf1fb; color: #2f5f9e; border-radius: 2.5mm;
+  padding: 0 2.2mm; margin: 0 1.2mm .8mm 0; line-height: 1.6; }
+.f-cue .val { justify-self: start; background: #fbf3e2; border-radius: 2mm; padding: .2mm 2mm; }
+.f-test .val { color: #2f5f9e; }
+.f .val li.tr { list-style: none; color: #7a6f64; font-size: .93em; margin-top: -.6mm; }
+.f-pts .val > ul { margin-top: 0; }
+.conf { display: inline-flex; gap: 3mm; margin-left: 3mm; font-size: .8em; color: #8a8178; white-space: nowrap; }
+.conf span::before { content: ""; display: inline-block; width: 2.6mm; height: 2.6mm; border: .5pt solid #b9ad9e;
+  border-radius: .6mm; margin-right: 1mm; vertical-align: -.2mm; }
+"""
 
 
 # ---- "notebook" style: a paper page, a centred title per section, numbered cards in point form
@@ -528,9 +664,13 @@ def notebook_layout(blocks: list[tuple]) -> list[tuple]:
     ("box", kind, number, title runs, page, [blocks]) for a card and
     ("block", b) for anything outside a card."""
     items: list[tuple] = []
+    deferred: list[tuple] = []   # a card's answer box waits for the end of its section (test first, then look)
     box = None
     first, card_no = True, 0
     for b in blocks:
+        if b[0] == "h" and b[1] <= 2:
+            items += deferred
+            deferred = []
         if b[0] == "h" and b[1] == 1:
             box = None
             items.append(("cover", b[2]))
@@ -545,9 +685,18 @@ def notebook_layout(blocks: list[tuple]) -> list[tuple]:
             title, page = head
             kind = box_kind(title)
             number = None
+            if kind == "card" and b[0] == "p" and box and box[1] == "answer":
+                # A bold sub-label inside an answer ("**Model answer**"), not a new card.
+                box[5].append(b)
+                continue
             if kind == "card":
                 card_no += 1
                 number = card_no
+            if kind == "answer" and box and box[1] != "test" and card_no:
+                # The answer to a card's self-test line (it may follow the card's example or pitfall box).
+                box = ("box", kind, card_no, title, page, [])
+                deferred.append(box)
+                continue
             box = ("box", kind, number, title, page, [])
             items.append(box)
             continue
@@ -555,7 +704,7 @@ def notebook_layout(blocks: list[tuple]) -> list[tuple]:
             box[5].append(b)
         else:
             items.append(("block", b))
-    return items
+    return items + deferred
 
 
 def notebook_body(blocks: list[tuple], course: str) -> str:
@@ -631,7 +780,11 @@ NOTEBOOK_CSS = """
   @bottom-left { content: "%(course)s"; font: 8.5pt %(font)s; color: #9a8f83; }
   @bottom-right { content: counter(page) " / " counter(pages); font: 8.5pt %(font)s; color: #9a8f83; } }
 html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-body { font: 11.5pt/1.7 %(font)s; color: #2b2a28; margin: 0; }
+/* Reading comfort: 1.75 line height, letters slightly apart, Chinese justified (docs/DESIGN.md). */
+body { font: 11.5pt/1.75 %(font)s; color: #2b2a28; margin: 0; letter-spacing: .01em; }
+html:lang(zh) body { letter-spacing: .045em; }
+h1, h2, h3, h4, .box-h, .kicker, code, pre, table { letter-spacing: 0; }
+p:lang(zh), li:lang(zh) { text-align: justify; text-justify: inter-character; }
 .box-h strong, h1 strong, h2 strong { background: none; }
 strong { font-weight: 700; background: linear-gradient(transparent 62%%, #ffe1ad 62%%, #ffe1ad 92%%, transparent 92%%); padding: 0 1px; }
 .kicker { text-align: center; font-size: 9.5pt; letter-spacing: .16em; color: #9a8f83; margin-bottom: 3mm; }
@@ -681,11 +834,29 @@ a { color: #3b7dd8; text-decoration: none; }
 STYLES_AVAILABLE = ("notebook", "plain")
 
 
+def _texts(x) -> list[str]:
+    if isinstance(x, str):
+        return [x]
+    if isinstance(x, (list, tuple)):
+        return [t for item in x for t in _texts(item)]
+    return []
+
+
+def page_lang(title: str, blocks: list[tuple]) -> str:
+    """zh when Chinese takes up more of the page than Latin text, else en (sets letter spacing and
+    justification). Bilingual notes with English model answers and short Chinese glosses count as en,
+    so English sentences are not spread out by the Chinese letter spacing."""
+    text = title + "".join(_texts(blocks))
+    cjk = sum("\u4e00" <= ch <= "\u9fff" for ch in text)
+    latin = sum(ch.isascii() and ch.isalpha() for ch in text)
+    return "zh" if cjk * 2 >= latin else "en"
+
+
 def to_html(blocks: list[tuple], title: str, course: str, style: str = "notebook", font_file: Path | None = None) -> str:
     esc_course = course.replace("\\", "\\\\").replace('"', '\\"')
     if style == "plain":
         body = "".join(block_html(b) for b in blocks)
-        css = PRINT_CSS % {"course": esc_course, "font": FONT, "mono": MONO}
+        css = PRINT_CSS % {"course": esc_course, "font": FONT, "mono": MONO} + FIELDS_CSS
     else:
         body = notebook_body(blocks, course)
         bg = "data:image/svg+xml;base64," + base64.b64encode(NOTEBOOK_BG.encode()).decode()
@@ -698,8 +869,9 @@ def to_html(blocks: list[tuple], title: str, course: str, style: str = "notebook
             face = (f"@font-face {{ font-family: 'EzStudy Hand'; src: url(data:font/{fmt};base64,{data}) "
                     f"format('{fmt}'); }}\n")
             font = "'EzStudy Hand', " + HAND_FONT
-        css = face + NOTEBOOK_CSS % {"course": esc_course, "font": font, "mono": MONO, "bg": bg}
-    return (f"<!DOCTYPE html><html><head><meta charset='utf-8'><title>{html.escape(title)}</title>"
+        css = face + NOTEBOOK_CSS % {"course": esc_course, "font": font, "mono": MONO, "bg": bg} + FIELDS_CSS
+    lang = page_lang(title, blocks)
+    return (f"<!DOCTYPE html><html lang='{lang}'><head><meta charset='utf-8'><title>{html.escape(title)}</title>"
             f"<style>{css}</style></head><body>{body}</body></html>")
 
 
@@ -802,7 +974,7 @@ def pdf_reportlab(blocks: list[tuple], title: str, course: str, out: Path, style
     mono = "Courier"
 
     hexc = lambda k: colors.HexColor("#" + C[k])  # noqa: E731
-    base = ParagraphStyle("base", fontName=font, fontSize=11 if notebook else 10.5, leading=17.5 if notebook else 16,
+    base = ParagraphStyle("base", fontName=font, fontSize=11 if notebook else 10.5, leading=19 if notebook else 16,
                           textColor=colors.HexColor("#" + NB["text"]) if notebook else hexc("text"),
                           spaceAfter=6, alignment=TA_LEFT, wordWrap="CJK")
     st = {
@@ -902,6 +1074,34 @@ def pdf_reportlab(blocks: list[tuple], title: str, course: str, out: Path, style
                                    ("LINEBELOW", (0, 0), (-1, -1), 0.6, hexc("line")),
                                    ("VALIGN", (0, 0), (-1, -1), "TOP")]))
             story += [t, Spacer(1, 8)]
+        elif kind == "fields":
+            lab_st = ParagraphStyle("flab", parent=base, fontName=bold_font, fontSize=base.fontSize - 1.5,
+                                    textColor=colors.HexColor("#8A8178"), spaceAfter=0)
+            val_st = ParagraphStyle("fval", parent=base, spaceAfter=0)
+            rows, cmds = [], [("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                              ("RIGHTPADDING", (0, 0), (-1, -1), 0), ("TOPPADDING", (0, 0), (-1, -1), 1.2),
+                              ("BOTTOMPADDING", (0, 0), (-1, -1), 1.2)]
+            for r, (key, label, value, subs) in enumerate(b[1]):
+                if not plain(value).strip() and subs:   # "Key points:" with its sentences below
+                    value, subs = [("– ", frozenset(), None)] + list(subs[0]), subs[1:]
+                if key == "kw":
+                    val = " ".join(f'<font backColor="#EAF1FB" color="#2F5F9E">&nbsp;{html.escape(k)}&nbsp;</font>'
+                                   for k in keywords(value))
+                else:
+                    val = rl(value)
+                if key == "test":
+                    lang = "zh" if is_cjk(label) else "en"
+                    val = f'<font color="#2F5F9E">{val}</font>&nbsp;&nbsp;<font size="8" color="#8A8178">' + \
+                          "&nbsp;&nbsp;".join(f"[&nbsp;&nbsp;] {c}" for c in CONFIDENCE[lang]) + "</font>"
+                if key == "cue":
+                    cmds.append(("BACKGROUND", (1, r), (1, r), colors.HexColor("#FBF3E2")))
+                for sub in subs:
+                    val += ('<br/><font color="#7A6F64">&nbsp;&nbsp;&nbsp;' + rl(sub) + "</font>") if zh_line(sub) \
+                        else "<br/>– " + rl(sub)
+                rows.append([Paragraph(html.escape(label), lab_st), Paragraph(val, val_st)])
+            t = Table(rows, colWidths=[19 * mm, width - 19 * mm])
+            t.setStyle(TableStyle(cmds))
+            story += [t, Spacer(1, 4)]
         elif kind == "hr":
             story.append(HRFlowable(width="100%", thickness=0.6, color=hexc("line"), spaceBefore=6, spaceAfter=6))
         elif kind == "img":
@@ -1072,8 +1272,9 @@ BOX_STYLE = {   # kind: (fill, border colour, border type, title colour)
 
 
 class Docx:
-    def __init__(self, notebook: bool = False, hand_font: str | None = None):
+    def __init__(self, notebook: bool = False, hand_font: str | None = None, cjk: bool = True):
         self.notebook = notebook
+        self.cjk = cjk
         self.hand_font = hand_font
         self.mark = notebook
         self.body: list[str] = []
@@ -1180,6 +1381,34 @@ class Docx:
                     self.para(self.runs(p, C["muted"]), "Quote")
             elif kind == "table":
                 self.table(b[1], b[2], table_width)
+            elif kind == "fields":
+                for key, label, value, subs in b[1]:
+                    if not plain(value).strip() and subs:   # "Key points:" with its sentences below
+                        value, subs = [("– ", frozenset(), None)] + list(subs[0]), subs[1:]
+                    lab = (f'<w:r><w:rPr><w:b/><w:color w:val="8A8178"/><w:sz w:val="19"/></w:rPr>'
+                           f'<w:t xml:space="preserve">{x(label)}</w:t></w:r><w:r><w:tab/></w:r>')
+                    if key == "kw":
+                        val = '<w:r><w:t xml:space="preserve"> </w:t></w:r>'.join(
+                            f'<w:r>{_rpr(frozenset(), "2F5F9E", "EAF1FB")}<w:t xml:space="preserve"> {x(k)} </w:t></w:r>'
+                            for k in keywords(value))
+                    elif key == "cue":
+                        val = "".join(f'<w:r>{_rpr(st, None, "FBF3E2")}<w:t xml:space="preserve">{x(t)}</w:t></w:r>'
+                                      for t, st, _ in value)
+                    else:
+                        val = self.runs(value, "2F5F9E" if key == "test" else None)
+                    if key == "test":
+                        lang = "zh" if is_cjk(label) else "en"
+                        val += (f'<w:r><w:rPr><w:color w:val="8A8178"/><w:sz w:val="17"/></w:rPr><w:t xml:space="preserve">'
+                                f'   {"   ".join("☐ " + c for c in CONFIDENCE[lang])}</w:t></w:r>')
+                    self.para(lab + val, None, '<w:tabs><w:tab w:val="left" w:pos="1080"/></w:tabs>'
+                              '<w:ind w:left="1080" w:hanging="1080"/><w:spacing w:before="20" w:after="60"/>')
+                    for sub in subs:
+                        if zh_line(sub):
+                            self.para(self.runs(sub, "7A6F64"), None,
+                                      '<w:ind w:left="1480"/><w:spacing w:before="0" w:after="60"/>')
+                        else:
+                            self.para('<w:r><w:t xml:space="preserve">– </w:t></w:r>' + self.runs(sub), None,
+                                      '<w:ind w:left="1280"/><w:spacing w:before="0" w:after="0"/>')
             elif kind == "hr":
                 self.para("", None, f'<w:pBdr><w:bottom w:val="single" w:sz="4" w:space="1" w:color="{C["line"]}"/></w:pBdr>')
             elif kind == "img":
@@ -1197,11 +1426,11 @@ class Docx:
                   f'<w:t xml:space="preserve">{x(course)}</w:t></w:r>', None, kick_ppr)
         self.mark = False
         size = 54 if level == 1 else 44
-        inner = self.runs(runs).replace("<w:r><w:rPr>", f'<w:r><w:rPr><w:b/><w:sz w:val="{size}"/>').replace(
-            "<w:r><w:t", f'<w:r><w:rPr><w:b/><w:sz w:val="{size}"/></w:rPr><w:t')
+        inner = self.runs(runs).replace("<w:r><w:rPr>", f'<w:r><w:rPr><w:b/><w:spacing w:val="0"/><w:sz w:val="{size}"/>').replace(
+            "<w:r><w:t", f'<w:r><w:rPr><w:b/><w:spacing w:val="0"/><w:sz w:val="{size}"/></w:rPr><w:t')
         self.mark = True
         self.para(inner, "Title" if level == 1 else "Heading1",
-                  '<w:keepNext/><w:jc w:val="center"/><w:spacing w:before="0" w:after="40"/>')
+                  '<w:keepNext/><w:jc w:val="center"/><w:spacing w:before="0" w:after="40" w:line="300" w:lineRule="auto"/>')
         side = (self.TEXT_W - 2500) // 2   # a short centred bar under the title
         self.para("", None, f'<w:pBdr><w:bottom w:val="single" w:sz="24" w:space="1" w:color="{NB["bar"]}"/></w:pBdr>'
                             f'<w:spacing w:before="0" w:after="360" w:line="160" w:lineRule="exact"/>'
@@ -1282,7 +1511,7 @@ class Docx:
             z.writestr("_rels/.rels", ROOT_RELS)
             z.writestr("docProps/core.xml", CORE % {"title": x(title)})
             z.writestr("word/document.xml", document)
-            z.writestr("word/styles.xml", styles_xml(self.hand_font if self.notebook else None))
+            z.writestr("word/styles.xml", styles_xml(self.hand_font if self.notebook else None, self.cjk))
             z.writestr("word/numbering.xml", numbering_xml(self.nums))
             z.writestr("word/settings.xml", SETTINGS.replace("<w:defaultTabStop", "<w:displayBackgroundShape/><w:defaultTabStop")
                        if self.notebook else SETTINGS)
@@ -1357,7 +1586,7 @@ STYLES = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
           + '</w:styles>')
 
 
-def styles_xml(hand_font: str | None = None) -> str:
+def styles_xml(hand_font: str | None = None, cjk: bool = True) -> str:
     """The Word styles; with a handwriting font (notebook look) it becomes the body font, a size larger."""
     if not hand_font:
         return STYLES
@@ -1365,8 +1594,8 @@ def styles_xml(hand_font: str | None = None) -> str:
     return (STYLES.replace(f'<w:rFonts w:ascii="{LATIN}" w:hAnsi="{LATIN}" w:eastAsia="{EAST}" w:cs="{LATIN}"/>',
                            f'<w:rFonts w:ascii="{f}" w:hAnsi="{f}" w:eastAsia="{f}" w:cs="{f}"/>', 1)
             .replace(f'<w:color w:val="{C["text"]}"/><w:sz w:val="21"/><w:szCs w:val="21"/>',
-                     f'<w:color w:val="{NB["text"]}"/><w:sz w:val="23"/><w:szCs w:val="23"/>', 1)
-            .replace('w:line="336"', 'w:line="360"', 1))
+                     f'<w:color w:val="{NB["text"]}"/><w:spacing w:val="{10 if cjk else 2}"/><w:sz w:val="23"/><w:szCs w:val="23"/>', 1)
+            .replace('w:line="336"', 'w:line="420"', 1))   # 1.75 lines, letters 0.5 pt apart (as the PDF)
 
 
 def numbering_xml(nums: list[str]) -> str:
@@ -1460,7 +1689,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.docx:
             args.docx.parent.mkdir(parents=True, exist_ok=True)
             if args.style == "notebook":
-                doc = Docx(notebook=True, hand_font=find_hand_font()[0])
+                doc = Docx(notebook=True, hand_font=find_hand_font()[0], cjk=page_lang(title, blocks) == "zh")
                 doc.build_notebook(blocks, course)
             else:
                 doc = Docx()

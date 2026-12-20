@@ -24,6 +24,7 @@
 | `routes/cram-plan.md`、`quick-plan.md`、`long-plan.md` | `study_plan.py` 三种路线的原始输出 |
 | `visuals/compare.*` | 对比总表：FCFS / SJF / RR（`study_sheets.py compare`），每行带来源页 |
 | `visuals/cheatsheet-draft.json` → `visuals/cheatsheet.*` | 一页速记表：先从知识点树起草，再人工精简；打印为一页 A4 |
+| `questions.json` → `quiz.html`、`quiz.md` | 6 道中文选择题练习页（`quiz.py`）：一次一题、标信心、即时反馈、错题重做到全对，离线可用 |
 | `visuals/process-states.mmd` / `.png` | 状态图示例：进程五状态（不在这份课件里，作为模板示范） |
 | `routes/cram-notes.md` → `visuals/cram-notes.pdf` / `.docx` | 临考笔记去掉对话句后导出的 PDF 与 Word（`export_notes.py`） |
 | `routes/cram.md`、`quick.md`、`long.md` | 三种路线的完整示例回复（模型在脚本输出之上写出的学习材料）；其中的计算都用脚本核对过 |

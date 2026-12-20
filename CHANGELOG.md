@@ -4,6 +4,23 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+Learning-science update. Evidence and reasoning: `skills/ezstudy/references/pedagogy.md`.
+
+### Added
+- Point cards in every route: `Keywords` (3-5) / `Example` / `Exam cues` / `Self-test` (zh: 关键词 / 例子 / 题眼 / 自测), with the answer folded or moved to the end of the section, confidence boxes, and an exam cue index that maps words seen in a question back to the point and example. Works for theory points as well as algorithms (`references/point-cards.md`).
+- Question dashboard: `scripts/quiz.py` turns `questions.json` (from slides or past papers) into an offline multiple-choice page with confidence ratings, instant feedback, retry rounds until every miss is right, and mistakes / Anki CSV downloads; also `--md` and `--anki` (`references/question-dashboard.md`).
+- Retest loop: `study_plan.py` adds a 15-minute retest at the start of each later day; a point counts as learned after it is answered right on 3 different days.
+- Flashcards mode on the practice page (`"cards"` in `questions.json`), and the page can be shown inside the conversation as an artifact; Copy buttons where downloads are blocked.
+- Key points line on cards: the slide's sentences trimmed to their key words in bold, with an optional translation line under each; examples chosen to score.
+- Language rule: materials follow the course language (English labels supported throughout), with a bilingual offer.
+- Examples: `dsa-cram` notes rewritten as English point cards with an English quiz; Chinese quiz for `os-scheduling`.
+
+### Fixed
+- Bilingual notes (English model answers, Chinese glosses) no longer get Chinese letter spacing; bold labels inside answers stay in the answer.
+
+### Changed
+- Notebook PDF / Word typography (sample "B"): 11.5pt with 1.75 line height, a little letter spacing for Chinese (.045em) and almost none for English, justified Chinese paragraphs, labelled field column. Answers move to the end of each section in all three engines.
+
 ## [0.1.0] - 2026-12-19
 
 First public release.

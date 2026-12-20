@@ -1,0 +1,139 @@
+{
+  "schema": "ezstudy.quiz/1",
+  "title": "CS201 Sorting and Graphs · practice questions",
+  "lang": "en",
+  "questions": [
+    {
+      "id": "q1",
+      "point": "p5",
+      "point_title": "Quicksort (Lomuto partition)",
+      "type": "trace",
+      "stem": "One Lomuto partition step on 4 7 1 6 3 (last element is the pivot). What is the array afterwards?",
+      "options": [
+        "3 1 4 6 7",
+        "1 4 3 6 7",
+        "1 3 4 6 7",
+        "1 3 7 4 6"
+      ],
+      "answer": 2,
+      "explain": "Pivot 3. Only 1 is ≤ 3, so it swaps to index 0 (1 7 4 6 3); then the pivot swaps with the first larger element, the 7.",
+      "why_wrong": [
+        "The pivot does not go to the front; it goes after every element ≤ pivot.",
+        "The pivot lands right after the elements ≤ 3, at index 1, not index 2.",
+        null,
+        "Forgets that the pivot swaps with the 7 (index 1), not that the rest shifts."
+      ],
+      "source": "p.5"
+    },
+    {
+      "id": "q2",
+      "point": "p6",
+      "point_title": "Sorting comparison table",
+      "type": "compare",
+      "stem": "Which of the three sorts in this course is NOT stable?",
+      "options": [
+        "Quicksort",
+        "Merge sort",
+        "Insertion sort",
+        "Insertion sort and merge sort"
+      ],
+      "answer": 0,
+      "explain": "Quicksort is in-place but not stable; calling it stable is a listed mistake.",
+      "why_wrong": [
+        null,
+        "Merge sort is stable (p.4).",
+        "Insertion sort is stable (p.3).",
+        "Both are stable."
+      ],
+      "source": "p.6, p.14"
+    },
+    {
+      "id": "q3",
+      "point": "p9",
+      "point_title": "BFS",
+      "type": "apply",
+      "stem": "You need the fewest hops between two computers in an unweighted network. Which algorithm fits?",
+      "options": [
+        "DFS",
+        "BFS",
+        "Dijkstra with negative weights",
+        "Topological sort"
+      ],
+      "answer": 1,
+      "explain": "BFS visits vertices in order of distance from the source, so it finds shortest paths in unweighted graphs.",
+      "why_wrong": [
+        "DFS goes deep first; its order says nothing about distance.",
+        null,
+        "Dijkstra needs non-negative weights and is not needed when every edge counts 1.",
+        "Topological sort orders a DAG; it does not find paths."
+      ],
+      "source": "p.9"
+    },
+    {
+      "id": "q4",
+      "point": "p12",
+      "point_title": "Dijkstra's algorithm",
+      "type": "why",
+      "stem": "Why can Dijkstra's algorithm give wrong answers when an edge weight is negative?",
+      "options": [
+        "It uses a queue instead of a stack",
+        "It needs an adjacency matrix",
+        "A settled vertex is never updated, but a negative edge could still shorten its distance",
+        "Its running time becomes exponential"
+      ],
+      "answer": 2,
+      "explain": "Dijkstra settles the vertex with the smallest distance and never revisits it; a later negative edge could make that distance shorter.",
+      "why_wrong": [
+        "The data structure is a priority queue either way; that is not the problem.",
+        "It works with adjacency lists (O((V + E) log V)).",
+        null,
+        "The running time does not change; the answers do."
+      ],
+      "source": "p.12, p.14"
+    },
+    {
+      "id": "q5",
+      "point": "p10",
+      "point_title": "DFS",
+      "type": "trace",
+      "stem": "Edges A-B, A-C, B-D, C-D, D-E. DFS from A, neighbours in alphabetical order. What is the visit order?",
+      "options": [
+        "A, B, C, D, E",
+        "A, C, D, B, E",
+        "A, B, D, E, C",
+        "A, B, D, C, E"
+      ],
+      "answer": 3,
+      "explain": "A → B → D (B's only new neighbour) → C (alphabetically before E) → back to D → E.",
+      "why_wrong": [
+        "That is the BFS order.",
+        "Starts with C, but B comes first alphabetically.",
+        "From D, C comes before E alphabetically.",
+        null
+      ],
+      "source": "p.10"
+    },
+    {
+      "id": "q6",
+      "point": "p3",
+      "point_title": "Insertion sort",
+      "type": "concept",
+      "stem": "Insertion sort runs in O(n) on which input?",
+      "options": [
+        "Already sorted input",
+        "Reverse-sorted input",
+        "Random input",
+        "Input with all elements distinct"
+      ],
+      "answer": 0,
+      "explain": "On sorted input every key stays where it is: one comparison per element.",
+      "why_wrong": [
+        null,
+        "Reverse-sorted input is the worst case, O(n^2).",
+        "Random input is O(n^2) on average.",
+        "Distinct values do not help; order does."
+      ],
+      "source": "p.3"
+    }
+  ]
+}
