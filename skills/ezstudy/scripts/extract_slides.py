@@ -463,11 +463,11 @@ def render_unread(data: dict, paths: dict[str, Path], out_dir: Path) -> list[str
             if not _render_page(pdf, page["page"], target):
                 notes.append(f"[{f['id']}] p.{page['page']}: could not render (needs pdftoppm or pypdfium2)")
                 continue
-            page["image"] = str(target.relative_to(out_dir))
             text = _ocr(target).strip()
             if len(re.sub(r"\s", "", text)) >= MIN_PAGE_CHARS:
                 page.update(_page_from_text(page["page"], text, [], page["pictures"]))
-                page.update({"image": str(target.relative_to(out_dir)), "ocr": True})
+                page["ocr"] = True
+            page["image"] = target.relative_to(out_dir).as_posix()
         if pdf != paths[f["id"]]:
             pdf.unlink(missing_ok=True)
     return notes
