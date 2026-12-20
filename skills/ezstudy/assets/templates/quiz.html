@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EzStudy · Question dashboard</title>
+<style>
+/*EZSTUDY_BASE_CSS*/
+main { max-width: 760px; }
+[hidden] { display: none !important; }
+.bar { height: 6px; background: var(--surface); border-radius: 3px; overflow: hidden; margin: 4px 0 18px; }
+.bar > div { height: 100%; background: var(--accent); width: 0; transition: width .2s; }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; background: var(--bg); }
+.meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; color: var(--muted); font-size: 13px; margin-bottom: 10px; }
+.stem { font-size: 18px; line-height: 1.6; margin: 0 0 16px; font-weight: 600; white-space: pre-wrap; }
+.opts { display: grid; gap: 10px; }
+.opt { display: flex; gap: 12px; align-items: flex-start; text-align: left; width: 100%; font: 15px/1.55 var(--font);
+  padding: 12px 14px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); }
+.opt:hover:not(:disabled) { border-color: var(--accent); }
+.opt .k { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--surface); color: var(--muted);
+  display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; }
+.opt.picked { border-color: var(--accent); background: var(--accent-bg); }
+.opt.right { border-color: var(--ok); background: var(--ok-bg); }
+.opt.right .k { background: var(--ok); color: #fff; }
+.opt.wrong { border-color: var(--high); background: var(--high-bg); }
+.opt.wrong .k { background: var(--high); color: #fff; }
+.opt:disabled { cursor: default; opacity: 1; }
+.ask { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ask span { color: var(--muted); font-size: 14px; margin-right: 4px; }
+.fb { margin-top: 16px; border-radius: 10px; padding: 14px 16px; background: var(--surface); }
+.fb h3 { margin: 0 0 6px; font-size: 16px; }
+.fb.ok h3 { color: var(--ok); } .fb.no h3 { color: var(--high); }
+.fb p { margin: 6px 0; }
+.fb ul { margin: 6px 0 0; padding-left: 1.2em; }
+.actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.think { margin: 0 0 4px; color: var(--muted); font-size: 14px; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 12px 0 20px; }
+.stat { background: var(--surface); border-radius: 10px; padding: 12px 14px; }
+.stat b { display: block; font-size: 24px; }
+.stat span { color: var(--muted); font-size: 13px; }
+kbd { font: 12px var(--mono); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+@media print { .opt { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title"></h1>
+  <p class="sub" id="subtitle"></p>
+  <div class="toolbar" role="toolbar">
+    <button type="button" id="thinkfirst" aria-pressed="false"></button>
+    <button type="button" id="lastmiss" hidden></button>
+    <button type="button" id="restart"></button>
+    <button type="button" id="theme"></button>
+  </div>
+  <div class="bar" aria-hidden="true"><div id="progress"></div></div>
+  <div id="stage" aria-live="polite"></div>
+  <footer id="footer"></footer>
+</main>
+<script id="ezstudy-data" type="application/json">/*EZSTUDY_DATA*/</script>
+<script>
+(function () {
+  "use strict";
+  var D = JSON.parse(document.getElementById("ezstudy-data").textContent);
+  var zh = D.lang !== "en";
+  document.documentElement.lang = zh ? "zh-CN" : "en";
+  var L = zh ? {
+    thinkfirst: "先想再选", lastmiss: "只练上次的错题（{n}）", restart: "重新开始", theme: "深色 / 浅色",
+    q: "第 {i} / {n} 题", round: "第 {r} 轮", retry: "第 {r} 轮只做错题和没把握的题，共 {n} 题。",
+    show: "想好了，显示选项", sure: "你有多确定？", conf: ["会", "不确定", "猜的"],
+    right: "答对了", wrong: "答错了", answer: "正确答案", why: "为什么", others: "其他选项为什么不对",
+    src: "来源", supp: "补充·待核实", past: "仿 {p}", next: "下一题", finish: "看结果",
+    doneTitle: "这一组全部答对了", first: "第一轮答对", rounds: "用了几轮", unsure: "没把握的题",
+    byPoint: "第一轮按知识点", again: "再练一遍", mdBtn: "下载错题表（Markdown）", csvBtn: "下载 Anki 闪卡（CSV）",
+    none: "第一轮全对，也都有把握。过两三天再来测一次，记得更牢。",
+    tip: "选项用 {keys} 键，把握程度用 1 / 2 / 3，下一题用 Enter。",
+    subtitle: "{n} 道选择题。先选答案，再说有多确定，然后看解析。答错或没把握的题会在下一轮再出现，直到答对。",
+    footer: "由 EzStudy 生成。进度只保存在这台电脑的浏览器里，页面不联网。标「补充·待核实」的题不在你的材料里，请对照课本确认。",
+    mdHead: "错题表", mdCols: "| 题目 | 正确答案 | 来源 | 第一轮 | 把握 |", status: {wrong: "答错", unsure: "答对但没把握"}
+  } : {
+    thinkfirst: "Think first", lastmiss: "Only last time's misses ({n})", restart: "Start again", theme: "Dark / light",
+    q: "Question {i} of {n}", round: "Round {r}", retry: "Round {r}: only the misses and unsure answers, {n} question(s).",
+    show: "I have an answer, show the options", sure: "How sure are you?", conf: ["Got it", "Unsure", "Guessed"],
+    right: "Right", wrong: "Not quite", answer: "Answer", why: "Why", others: "Why the other options are wrong",
+    src: "Source", supp: "Supplement · verify", past: "Like {p}", next: "Next", finish: "See results",
+    doneTitle: "Every question answered right", first: "Right in round 1", rounds: "Rounds", unsure: "Unsure answers",
+    byPoint: "Round 1 by point", again: "Practise again", mdBtn: "Download mistakes (Markdown)", csvBtn: "Download Anki cards (CSV)",
+    none: "All right and all sure in round 1. Test yourself again in two or three days to make it stick.",
+    tip: "Keys {keys} pick an option, 1 / 2 / 3 say how sure you are, Enter goes on.",
+    subtitle: "{n} multiple-choice questions. Pick an answer, say how sure you are, then read why. Misses and unsure answers come back in the next round until they are right.",
+    footer: "Made by EzStudy. Progress is kept only in this browser on this computer; the page makes no network requests. Questions marked 'Supplement · verify' are not in your material; check them against the textbook.",
+    mdHead: "Mistakes", mdCols: "| Question | Answer | Source | Round 1 | Sure? |", status: {wrong: "wrong", unsure: "right but unsure"}
+  };
+  var LET = "ABCDE";
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls;
+    if (text !== undefined && text !== null) e.textContent = String(text); return e; }
+  function fmt(s, o) { return s.replace(/\{(\w+)\}/g, function (_, k) { return o[k]; }); }
+  function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1));
+    var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function cite(q) { return q.supplement ? L.supp : (q.source || ""); }
+
+  var Q = D.questions;
+  var KEY = "ezstudy-quiz:" + (D.title || "") + ":" + Q.length;
+  function load() { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { return {}; } }
+  function save(h) { try { localStorage.setItem(KEY, JSON.stringify(h)); } catch (e) { /* storage off: fine */ } }
+
+  $("title").textContent = D.title || "Question dashboard";
+  $("subtitle").textContent = fmt(L.subtitle, {n: Q.length});
+  $("footer").textContent = L.footer;
+  ["thinkfirst", "restart", "theme"].forEach(function (k) { $(k).textContent = L[k]; });
+
+  var thinkFirst = false, round, queue, pos, first, misses, roundsUsed, state;
+
+  function start(indices) {
+    round = 1; roundsUsed = 1; first = {}; misses = {};
+    queue = shuffle(indices); pos = 0; showQuestion();
+  }
+  function allIdx() { return Q.map(function (_, i) { return i; }); }
+
+  function showQuestion() {
+    var qi = queue[pos], q = Q[qi], stage = $("stage");
+    state = {qi: qi, order: shuffle(q.options.map(function (_, i) { return i; })), picked: null, conf: null, shown: !thinkFirst};
+    stage.textContent = "";
+    $("progress").style.width = Math.round(100 * pos / queue.length) + "%";
+    if (round > 1 && pos === 0) stage.appendChild(el("p", "note", fmt(L.retry, {r: round, n: queue.length})));
+    var card = el("section", "card");
+    var meta = el("div", "meta");
+    meta.appendChild(el("span", null, fmt(L.q, {i: pos + 1, n: queue.length})));
+    if (round > 1) meta.appendChild(el("span", "badge medium", fmt(L.round, {r: round})));
+    if (cite(q)) meta.appendChild(el("span", q.supplement ? "badge supp" : "badge", cite(q)));
+    if (q.past_paper) meta.appendChild(el("span", "badge high", fmt(L.past, {p: q.past_paper})));
+    card.appendChild(meta);
+    card.appendChild(el("p", "stem", q.stem));
+    var opts = el("div", "opts");
+    state.buttons = [];
+    state.order.forEach(function (oi, k) {
+      var b = el("button", "opt"); b.type = "button";
+      b.appendChild(el("span", "k", LET[k])); b.appendChild(el("span", null, q.options[oi]));
+      b.addEventListener("click", function () { pick(k); });
+      state.buttons.push(b); opts.appendChild(b);
+    });
+    if (!state.shown) {
+      opts.hidden = true;
+      var show = el("button", "primary", L.show); show.type = "button";
+      show.addEventListener("click", function () { opts.hidden = false; show.remove(); state.shown = true; state.buttons[0].focus(); });
+      card.appendChild(show);
+    }
+    card.appendChild(opts);
+    state.ask = el("div", "ask"); state.ask.hidden = true;
+    state.ask.appendChild(el("span", null, L.sure));
+    L.conf.forEach(function (c, ci) {
+      var b = el("button", null, c); b.type = "button";
+      b.addEventListener("click", function () { decide(ci); });
+      state.ask.appendChild(b);
+    });
+    card.appendChild(state.ask);
+    state.card = card;
+    stage.appendChild(card);
+    stage.appendChild(el("p", "sub", fmt(L.tip, {keys: LET.slice(0, q.options.length).split("").join(" / ")})));
+  }
+
+  function pick(k) {
+    if (state.conf !== null) return;
+    state.picked = k;
+    state.buttons.forEach(function (b, i) { b.classList.toggle("picked", i === k); });
+    state.ask.hidden = false;
+  }
+
+  function decide(ci) {
+    if (state.picked === null || state.conf !== null) return;
+    state.conf = ci;
+    var q = Q[state.qi], chosen = state.order[state.picked], ok = chosen === q.answer;
+    state.ask.hidden = true;
+    state.buttons.forEach(function (b, k) {
+      b.disabled = true; b.classList.remove("picked");
+      if (state.order[k] === q.answer) b.classList.add("right");
+      else if (k === state.picked) b.classList.add("wrong");
+    });
+    if (round === 1) first[state.qi] = {ok: ok, conf: ci};
+    if (!ok || ci > 0) misses[state.qi] = true; else delete misses[state.qi];
+    var fb = el("div", "fb " + (ok ? "ok" : "no"));
+    fb.appendChild(el("h3", null, (ok ? L.right : L.wrong) + " · " + L.answer + " " + LET[state.order.indexOf(q.answer)]));
+    var why = el("p"); why.appendChild(el("b", null, L.why + ": ")); why.appendChild(document.createTextNode(q.explain)); fb.appendChild(why);
+    var ww = q.why_wrong || [];
+    var items = state.order.map(function (oi, k) { return oi !== q.answer && ww[oi] ? LET[k] + ". " + ww[oi] : null; })
+      .filter(Boolean);
+    if (items.length) {
+      fb.appendChild(el("p", null, L.others));
+      var ul = el("ul"); items.forEach(function (t) { ul.appendChild(el("li", null, t)); }); fb.appendChild(ul);
+    }
+    if (cite(q)) fb.appendChild(el("p", "cite", L.src + ": " + cite(q)));
+    state.card.appendChild(fb);
+    var acts = el("div", "actions");
+    var last = pos === queue.length - 1;
+    var nx = el("button", "primary", last ? L.finish : L.next); nx.type = "button";
+    nx.addEventListener("click", advance);
+    acts.appendChild(nx); state.card.appendChild(acts); nx.focus();
+    record(state.qi, ok, ci);
+  }
+
+  function record(qi, ok, ci) {
+    var h = load(), id = Q[qi].id || String(qi);
+    var r = h[id] || {seen: 0, right: 0};
+    r.seen++; if (ok && ci === 0) r.right++;
+    r.last = ok && ci === 0 ? "ok" : "miss"; r.when = new Date().toISOString().slice(0, 10);
+    h[id] = r; save(h);
+  }
+
+  function advance() {
+    pos++;
+    if (pos < queue.length) { showQuestion(); return; }
+    var again = Object.keys(misses).map(Number);
+    if (again.length) { round++; roundsUsed = round; queue = shuffle(again); misses = {}; pos = 0; showQuestion(); return; }
+    results();
+  }
+
+  function rows1() {
+    return Object.keys(first).map(Number).filter(function (i) { return !first[i].ok || first[i].conf > 0; });
+  }
+
+  function results() {
+    var stage = $("stage"); stage.textContent = "";
+    $("progress").style.width = "100%";
+    stage.appendChild(el("h2", null, L.doneTitle));
+    var keys = Object.keys(first).map(Number), right = keys.filter(function (i) { return first[i].ok; }).length;
+    var unsure = keys.filter(function (i) { return first[i].conf > 0; }).length;
+    var stats = el("div", "stats");
+    [[right + " / " + keys.length, L.first], [roundsUsed, L.rounds], [unsure, L.unsure]].forEach(function (s) {
+      var d = el("div", "stat"); d.appendChild(el("b", null, s[0])); d.appendChild(el("span", null, s[1])); stats.appendChild(d);
+    });
+    stage.appendChild(stats);
+    var byPoint = {};
+    keys.forEach(function (i) { var p = Q[i].point_title || Q[i].point || "—"; byPoint[p] = byPoint[p] || [0, 0];
+      byPoint[p][1]++; if (first[i].ok) byPoint[p][0]++; });
+    stage.appendChild(el("h2", null, L.byPoint));
+    var t = el("table");
+    Object.keys(byPoint).sort(function (a, b) { return byPoint[a][0] / byPoint[a][1] - byPoint[b][0] / byPoint[b][1]; })
+      .forEach(function (p) { var tr = el("tr"); tr.appendChild(el("td", null, p));
+        tr.appendChild(el("td", null, byPoint[p][0] + " / " + byPoint[p][1])); t.appendChild(tr); });
+    stage.appendChild(t);
+    var miss = rows1();
+    if (!miss.length) stage.appendChild(el("p", "note", L.none));
+    var acts = el("div", "actions");
+    if (miss.length) {
+      var md = el("button", null, L.mdBtn); md.type = "button"; md.addEventListener("click", function () { download("mistakes.md", mistakesMd(miss), "text/markdown"); });
+      var csv = el("button", null, L.csvBtn); csv.type = "button"; csv.addEventListener("click", function () { download("anki-cards.csv", ankiCsv(miss), "text/csv"); });
+      acts.appendChild(md); acts.appendChild(csv);
+    }
+    var again = el("button", "primary", L.again); again.type = "button"; again.addEventListener("click", function () { start(allIdx()); });
+    acts.appendChild(again);
+    stage.appendChild(acts);
+    refreshLastMiss();
+  }
+
+  function cell(s) { return String(s).replace(/\|/g, "\\|").replace(/\n/g, " "); }
+  function mistakesMd(list) {
+    var out = ["# " + (D.title || "") + " · " + L.mdHead, "", L.mdCols, "|---|---|---|---|---|"];
+    list.forEach(function (i) { var q = Q[i], f = first[i];
+      out.push("| " + cell(q.stem) + " | " + cell(q.options[q.answer]) + " | " + cell(cite(q) || "—") + " | " +
+        (f.ok ? L.status.unsure : L.status.wrong) + " | " + L.conf[f.conf] + " |"); });
+    return out.join("\n") + "\n";
+  }
+  function csvField(s) { return '"' + String(s).replace(/"/g, '""') + '"'; }
+  function ankiCsv(list) {
+    return list.map(function (i) { var q = Q[i];
+      var front = q.stem + "<br>" + q.options.map(function (o, k) { return LET[k] + ". " + o; }).join("<br>");
+      var back = LET[q.answer] + ". " + q.options[q.answer] + "<br>" + q.explain + (cite(q) ? "<br>(" + cite(q) + ")" : "");
+      return [front, back, q.point || ""].map(csvField).join(","); }).join("\n") + "\n";
+  }
+  function download(name, text, type) {
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["\ufeff" + text], {type: type + ";charset=utf-8"}));
+    a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  }
+
+  function lastMisses() {
+    var h = load();
+    return Q.map(function (q, i) { return [q, i]; }).filter(function (x) { var r = h[x[0].id || String(x[1])]; return r && r.last === "miss"; })
+      .map(function (x) { return x[1]; });
+  }
+  function refreshLastMiss() {
+    var m = lastMisses(), b = $("lastmiss");
+    b.hidden = !m.length; b.textContent = fmt(L.lastmiss, {n: m.length});
+  }
+
+  $("thinkfirst").addEventListener("click", function () {
+    thinkFirst = !thinkFirst; this.setAttribute("aria-pressed", String(thinkFirst));
+    if (state && state.picked === null && state.conf === null) showQuestion();
+  });
+  $("lastmiss").addEventListener("click", function () { var m = lastMisses(); if (m.length) start(m); });
+  $("restart").addEventListener("click", function () { start(allIdx()); });
+  $("theme").addEventListener("click", function () {
+    var root = document.documentElement, dark = root.dataset.theme ? root.dataset.theme === "dark"
+      : window.matchMedia("(prefers-color-scheme: dark)").matches;
+    root.dataset.theme = dark ? "light" : "dark";
+  });
+  document.addEventListener("keydown", function (e) {
+    if (!state || e.target.tagName === "INPUT" || e.altKey || e.ctrlKey || e.metaKey) return;
+    var k = LET.indexOf(e.key.toUpperCase());
+    if (state.shown && state.conf === null && k >= 0 && k < state.buttons.length) { pick(k); return; }
+    if (state.picked !== null && state.conf === null && /^[1-3]$/.test(e.key)) { decide(Number(e.key) - 1); return; }
+    if (e.key === "Enter" && state.conf !== null && document.activeElement.tagName !== "BUTTON") advance();
+  });
+
+  refreshLastMiss();
+  start(allIdx());
+})();
+</script>
+</body>
+</html>

@@ -23,13 +23,14 @@
 
 ### Insertion sort · p.3
 
-- How: take the next element as the key, shift every larger element in the sorted prefix one place right, drop the key into the gap.
-- Cost: best **O(n)** on sorted input, worst **O(n^2)**; stable, in-place.
-- Exam: the midterm asks you to trace it by hand (p.3).
+- Keywords: sorted prefix · shift right · stable · in-place
+- Example: 5 2 4 6 1 3 → 1 2 3 4 5 6; the 1 shifts all the way to index 0 (`visuals/insertion.md`)
+- Exam cues: "trace insertion sort", "show the array after each pass", "best case"
+- Self-test: insertion-sort 3 1 2 by hand. How many shifts, and why is the best case O(n)?
 
 ### Example · trace 5 2 4 6 1 3
 
-From `algo_steps.py`; full table in `visuals/insertion.md`, step-through page `visuals/insertion.html`.
+From `algo_steps.py`; step-through page `visuals/insertion.html`.
 
 | After inserting | Array |
 |---|---|
@@ -39,35 +40,50 @@ From `algo_steps.py`; full table in `visuals/insertion.md`, step-through page `v
 | 1 | 1 2 4 5 6 3 |
 | 3 | 1 2 3 4 5 6 |
 
-### Pitfall
+<details><summary>Answers</summary>
 
-- When the key is the smallest so far (the 1), it shifts all the way to index 0.
-- Write every shift, not just the end of each pass.
+- 3 1 2: 1 shifts past 3 (1 shift), 2 shifts past 3 (1 shift): 2 shifts, result 1 2 3.
+- Best case O(n): on sorted input every key stays put, one comparison per element (p.3).
+- Marking points: every shift written out, not only the end of each pass.
+
+</details>
 
 ### BFS · p.9
 
-- How: a **queue**; visits vertices in order of distance from the source.
-- Cost: **O(V + E)** with adjacency lists (p.9).
-- Visit neighbours alphabetically unless told otherwise (p.10).
-- Example: on A-B, A-C, B-D, C-D, D-E from A, the order is **A, B, C, D, E** (`visuals/bfs.md`).
+- Keywords: queue · distance order · O(V + E) · unweighted shortest paths
+- Example: A-B, A-C, B-D, C-D, D-E from A → **A, B, C, D, E** (`visuals/bfs.md`)
+- Exam cues: "give the BFS order", "shortest path in an unweighted graph", "which data structure"
+- Self-test: why does BFS find shortest paths only when the graph is unweighted?
 
-### Self-test
+<details><summary>Answers</summary>
 
-- Insertion-sort 3 1 2 by hand and count the shifts.
+- BFS visits vertices in order of the number of edges from the source (p.9). With weights, fewer edges can still cost more, so that order is no longer the shortest distance: use Dijkstra (p.12).
+- Pitfall: a stack instead of a queue turns it into DFS, a listed mistake (p.14).
+
+</details>
 
 ## Block 2 · Quicksort and the comparison table
 
 ### Lomuto partition · p.5
 
-- This course uses **Lomuto partition: the last element is the pivot** (p.5).
-- Exam: one partition step (p.5).
+- Keywords: last element is the pivot · in-place · not stable · O(n^2) worst
+- Example: 5 3 8 4 2 → pivot 2, nothing is ≤ 2 → **2 | 3 8 4 5** (`visuals/quick.md`, step 7)
+- Exam cues: "trace one partition step", "pivot", "worst case input"
+- Self-test: partition 4 7 1 6 3 yourself. Why is already sorted input the worst case here?
 
-### Example · partition 5 3 8 4 2
+<details><summary>Answers</summary>
 
-- The pivot is 2; no element is ≤ 2, so the pivot swaps into index 0, giving **2 | 3 8 4 5** (`visuals/quick.md`, step 7).
-- That is also the worst-case shape: the pivot was the minimum and one side is empty.
+- 4 7 1 6 3, pivot 3: only 1 is ≤ 3 and swaps to index 0 (giving 1 7 4 6 3); then the pivot swaps with the 7: **1 3 | 4 6 7** (from `algo_steps.py quick --data 4,7,1,6,3`, steps 5 and 7).
+- Sorted input with a last-element pivot: the pivot is always the maximum, one side is empty every time, O(n^2) (p.5).
+
+</details>
 
 ### Sorting comparison · p.6
+
+- Keywords: best / average / worst · stable · extra space
+- Example: merge sort is O(n log n) in every case but needs O(n) extra space; quicksort is in-place but not stable
+- Exam cues: "compare", "which is stable", "which needs extra memory" (the slide says this table is examined every year)
+- Self-test: cover the table below and fill it in from memory.
 
 | | Insertion | Merge | Quick |
 |---|---|---|---|
@@ -77,39 +93,32 @@ From `algo_steps.py`; full table in `visuals/insertion.md`, step-through page `v
 | Stable | yes | yes | **no** |
 | Extra space | in-place | O(n) | in-place |
 
-- Source: p.6, with p.3–5. The full table with "tell them apart" notes is in `visuals/compare.html`.
-- The slide says this table is examined every year (p.6).
-
-### Self-test
-
-- Cover the table and fill it in from memory.
-- Partition 4 7 1 6 3 yourself.
+Source: p.6, with p.3–5. The full table with "tell them apart" notes is in `visuals/compare.html`.
 
 ## Block 3 · DFS
 
 ### DFS · p.10
 
-- How: recursion or a **stack**; go deep before backtracking; record discovery and finish times.
-- Cost: **O(V + E)** (p.10).
-- Alphabetical neighbours unless told otherwise (p.10).
+- Keywords: stack or recursion · go deep, then backtrack · discovery / finish times · alphabetical neighbours
+- Example: the Block 1 graph from A → **A, B, D, C, E**; from D, C comes before E alphabetically (`visuals/dfs.md`)
+- Exam cues: "give the DFS order", "finish times", "topological order"
+- Self-test: on the same graph, why does DFS visit D before C when BFS visits C first?
 
-### Example · the same graph from A
+<details><summary>Answers</summary>
 
-- Order: **A, B, D, C, E**.
-- From D, the unvisited neighbours are C and E, and C comes first alphabetically (`visuals/dfs.md`).
+- DFS goes deep: from B it takes B's unvisited neighbour D before returning to A's next neighbour C. BFS finishes every vertex at distance 1 (B, C) before distance 2 (p.9–10).
+- Pitfall: BFS uses a queue and DFS a stack; swapping them is a listed mistake (p.14).
 
-### Pitfall
-
-- BFS uses a queue and DFS a stack. Swapping them is a listed mistake (p.14).
+</details>
 
 ## Block 4 · Dijkstra
 
 ### Dijkstra · p.12
 
-- How: settle the unsettled vertex with the smallest distance, then relax its edges.
-- Only **non-negative** weights.
-- Cost: **O((V + E) log V)** with a binary heap (p.12).
-- Exam: the final asks for the distance table (p.12).
+- Keywords: settle the smallest · relax edges · non-negative weights · O((V + E) log V)
+- Example: the slide graph from A settles A(0), C(1), B(3), D(4), E(7) (p.13)
+- Exam cues: "distance table", "shortest path from S", "negative edge"
+- Self-test: why does Dijkstra fail with a negative edge?
 
 ### Example · slide example from A · p.13
 
@@ -121,12 +130,25 @@ From `algo_steps.py`; full table in `visuals/insertion.md`, step-through page `v
 | D (4) | 0 | 3 | 1 | 4 | 7 |
 | E (7) | 0 | 3 | 1 | 4 | 7 |
 
-- This matches the settle order on p.13. Step-through page: `visuals/dijkstra.html`.
+Matches the settle order on p.13. Step-through page: `visuals/dijkstra.html`.
 
-### Pitfall
+<details><summary>Answers</summary>
 
-- Dijkstra fails with negative weights (p.14).
-- Don't forget to update B and D when a shorter path appears.
+- A settled vertex is never updated again. A negative edge found later could make a settled distance shorter, so the table would be wrong (p.12, p.14).
+- Marking points: a row per settled vertex; update B and D when a shorter path appears.
+
+</details>
+
+## Exam cue index
+
+| In the question | Point | Example to recall |
+|---|---|---|
+| trace, after each pass | Insertion sort · p.3 | 5 2 4 6 1 3 |
+| partition, pivot | Lomuto partition · p.5 | 5 3 8 4 2 → 2 3 8 4 5 |
+| stable, extra memory, compare | Sorting comparison · p.6 | the table |
+| unweighted shortest path, queue | BFS · p.9 | A B C D E |
+| finish times, topological | DFS · p.10 | A B D C E |
+| distance table, negative edge | Dijkstra · p.12 | A C B D E |
 
 ## Mock test (36 min)
 

@@ -22,6 +22,7 @@ Six templates. Pick by what the point is, not by what looks impressive: one pict
 | what code does line by line, recursion, call stack | Code trace table | Markdown table | `code_trace.py` → HTML with call stack |
 | two to four easily confused things (TCP/UDP, process/thread) | Comparison table | Markdown table | `study_sheets.py compare` → HTML |
 | everything for the last look before the exam | One-page cheat sheet | Markdown list | `study_sheets.py cheatsheet` → A4 HTML |
+| practising recall with A–D questions | Question dashboard ([question-dashboard.md](question-dashboard.md)) | questions with folded answers | `quiz.py` → practice page + Anki CSV |
 
 Subject-specific advice on which template suits which topic: [cs-topics/](cs-topics/).
 

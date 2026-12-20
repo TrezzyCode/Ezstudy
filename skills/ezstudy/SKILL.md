@@ -1,6 +1,6 @@
 ---
 name: ezstudy
-description: Turns IT/CS lecture slides (PDF, PPTX), notes, or a one-line learning goal into visual study materials with page citations - a knowledge map, exam-priority list and a study route picked by time left (long-term, quick start, or exam cram). Use when a student shares course slides or asks to review, cram, plan or learn a computer science topic, e.g. "help me review", "here are my lecturer's slides", "exam tomorrow", "how do I learn X", "make a knowledge map", "get me up to speed on X", "帮我复习", "这是老师的slide", "明天考试", "怎么学", "做个知识地图", "快速上手". Do not use for casual chat, for writing or debugging code, or for doing graded homework, lab reports or live exam questions.
+description: Turns IT/CS lecture slides (PDF, PPTX), notes, or a one-line learning goal into visual study materials with page citations - a knowledge map, exam-priority list, self-test point cards, a multiple-choice practice page and a study route picked by time left (long-term, quick start, or exam cram). Use when a student shares course slides or asks to review, cram, plan or learn a computer science topic, e.g. "help me review", "here are my lecturer's slides", "exam tomorrow", "how do I learn X", "make a knowledge map", "get me up to speed on X", "帮我复习", "这是老师的slide", "明天考试", "怎么学", "做个知识地图", "快速上手". Do not use for casual chat, for writing or debugging code, or for doing graded homework, lab reports or live exam questions.
 license: MIT
 compatibility: Works without code execution. Python 3 scripts are optional accelerators (standard library; pdfplumber or pypdf improve PDF reading).
 metadata:
@@ -11,7 +11,7 @@ metadata:
 # EzStudy
 
 Turn course material into visual study materials and a plan that fits the time the student has left.
-Reply in the user's language. Scripts speed things up; every step also works without them.
+Chat replies follow the user's language. The study materials (notes, keywords, exam cues, questions) follow the language the course is taught and examined in, usually the slides' language: most university CS is taught and answered in English, so English slides get English notes even in a Chinese chat. Say which language you used, and offer once a bilingual version (course-language terms plus a short explanation in the user's language). Scripts speed things up; every step also works without them.
 
 ## Workflow
 
@@ -84,7 +84,13 @@ Start with an overview. Usually that is the knowledge map; for the quick-start r
   It checks the tree (unknown ids, cycles, pages that do not exist or were unread) and writes `knowledge-map.mmd` and a self-contained `knowledge-map.html`. Fix every ERROR and run again. Show the Mermaid in chat and give the HTML file.
 - **Without code execution**: write the Mermaid yourself, following [references/visual-templates.md](references/visual-templates.md).
 
-Then the route's other outputs from [references/modes.md](references/modes.md), using the template that fits each point:
+Then the route's other outputs from [references/modes.md](references/modes.md).
+
+**Every knowledge point is a point card** ([references/point-cards.md](references/point-cards.md)): `### Title · p.N`, then four lines (Keywords: 3–5 terms · Example: one concrete case with its page · Exam cues: the words in a question that point here · Self-test: one question), then the answer folded in `<details>`. Theory points (definitions, principles, comparisons) get an analogy plus a real-system case and "why / apply / tell apart" questions with marking points; algorithm points get a traced example. End the notes with an exam cue index table.
+
+**Question dashboard**: offer a multiple-choice practice page built from the slides and any past papers, with feedback on every option and retests of misses: `python scripts/quiz.py ezstudy-out/questions.json --out ezstudy-out/quiz.html --anki ezstudy-out/anki-cards.csv` ([references/question-dashboard.md](references/question-dashboard.md)).
+
+Visuals, using the template that fits each point:
 
 | Point is about | Template | Script |
 |---|---|---|
@@ -93,6 +99,7 @@ Then the route's other outputs from [references/modes.md](references/modes.md), 
 | what code does line by line, recursion | trace table with call stack | `scripts/code_trace.py` |
 | things students confuse | comparison table | `scripts/study_sheets.py compare` |
 | the last look before the exam | one-page A4 cheat sheet | `scripts/study_sheets.py cheatsheet` |
+| practising recall | A–D question dashboard | `scripts/quiz.py` |
 
 Commands, input formats and conventions: [references/visual-templates.md](references/visual-templates.md). Which template suits which topic in DSA, OS, networks, databases, architecture and OOP/SE: [references/cs-topics/](references/cs-topics/README.md). Algorithm steps and code traces must come from the scripts (they run the real algorithm or code) or be hand-traced and checked twice. One diagram explains one thing; keep output length in line with the time the user has.
 
@@ -101,6 +108,7 @@ Commands, input formats and conventions: [references/visual-templates.md](refere
 Before handing over, check against the material:
 
 - Every cited page exists and says what you claim.
+- Every point card has 3–5 keywords, an example, exam cues and a self-test with a folded answer; quiz answers that are calculations or traces were run.
 - Supplements are marked. Inferred exam points are labelled as inferred.
 - Code, algorithms and complexity are traced or run, not guessed.
 - List the pages you could not read.
@@ -111,7 +119,7 @@ End with one line: exam priorities are inferred from the material; the teacher's
 
 After producing notes, ask once whether the user wants them as PDF, Word, or both. Then follow [references/export.md](references/export.md) exactly. In short:
 
-1. Write the notes as Markdown that follows the authoring rules in export.md: one `#` title, then per `##` section one `### Point · p.N` per knowledge point with bullet points under it (these print as cards on a paper-notebook page), `### Example …` / `### Self-test` / `### Answers` for boxes, tables of 6 columns or fewer, code lines under 88 characters, no raw HTML except `<details>`.
+1. Write the notes as Markdown that follows the authoring rules in export.md: one `#` title, then per `##` section one point card per knowledge point (`### Point · p.N` + Keywords / Example / Exam cues / Self-test lines + `<details>` answer; these print as cards on a paper-notebook page, with the answers moved to the end of the section), `### Example …` / `### Self-test` / `### Answers` for boxes, tables of 6 columns or fewer, code lines under 88 characters, no raw HTML except `<details>`.
 2. Run `python scripts/export_notes.py ezstudy-out/notes.md --pdf ezstudy-out/notes.pdf --docx ezstudy-out/notes.docx --course "<course name>" --preview ezstudy-out/preview`. Fix every `LAYOUT:` warning in the Markdown and export again.
 3. Look at the preview images before sending. If anything overlaps, is cut off, or runs off the page, fix the Markdown and export again.
 

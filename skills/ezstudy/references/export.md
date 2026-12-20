@@ -24,7 +24,7 @@ The exported layout is only as good as the Markdown. Follow these rules; the scr
 | Content | Only the notes. Leave out chat lines: the export question, "let me know if…", replies to the user. |
 | Title | Exactly one `# ` heading, at the top: the course or topic and the route, e.g. `# CPU scheduling · exam cram notes`. |
 | Sections | `##` for sections (each starts a new page under a big centred title). Nothing deeper than `###`: `####` prints like body text. |
-| Points (cards) | Under each `##`, one `### Point · p.N` per knowledge point, followed by **bullet points** (how / cost / exam / pitfall), not paragraphs. Each becomes a numbered card with the page as a small tag. A short bold line such as `**Turnaround time** · p.2` works the same; `**Term**: definition` stays a normal line. |
+| Points (cards) | Under each `##`, one `### Point · p.N` per knowledge point, followed by the four point-card lines (`- Keywords:` / `- Example:` / `- Exam cues:` / `- Self-test:`, or `关键词：` `例子：` `题眼：` `自测：`) and its answer in `<details>` ([point-cards.md](point-cards.md)). Each becomes a numbered card with the page as a small tag and the lines as a labelled column. Other bullet points are allowed under the four lines. A short bold line such as `**Turnaround time** · p.2` opens a card the same way; `**Term**: definition` stays a normal line. |
 | Examples and boxes | Start a `###` with `Example` / `例题` / `例子` for a worked example (dashed box), `Self-test` / `自测` (blue box), `Answers` / `答案` (green box), `Pitfall` / `易错` / `Summary` / `小结` (orange box). Put the example's table, code or steps inside it. |
 | Order | Overview first, under the `#` title (route, what was read, the inferred-priorities line), then the content in study order, then self-test and answers. Never repeat the same table twice. |
 | Paragraphs | Only for the overview and a one-line lead-in to a table or diagram. Short: 1–4 sentences. A blank line between blocks. |
@@ -32,7 +32,8 @@ The exported layout is only as good as the Markdown. Follow these rules; the scr
 | Tables | 6 columns or fewer. Cells are short (a phrase, a formula, `p.N`); put explanations below the table. First column names the row. Put the source in the last column. Split a wide table into two, or turn it into a list. |
 | Code | Fenced with a language (```` ```python ````). Lines under 88 characters. Only the lines that matter. |
 | Diagrams | ```` ```mermaid ```` blocks or PNG files. One diagram per idea, labels under about 30 characters. Reference images by relative path: `![Knowledge map](knowledge-map.png)`. |
-| Answers | A `### Answers` / `### 答案` card, or `<details><summary>Answers</summary> … </details>` (prints as the same green box). |
+| Answers | A card's answer: `<details><summary>Answers</summary> … </details>` after the card or its example box; in the PDF and Word file it moves to the end of the `##` section, numbered like the card. A `### Self-test` box's answers: a `### Answers` / `### 答案` box right after it (stays in place). |
+| Exam cue index | The last `##` section: a table from question words to point and example ([point-cards.md](point-cards.md)). |
 | Citations | Keep `p.N` and the supplement marker `补充·待核实` / `Supplement · verify` in the text. |
 | Not allowed | Raw HTML other than `<details>`/`<summary>`/`<br>`, colored text, emoji as bullets, horizontal rules between every section, ASCII-art diagrams, screenshots of text. |
 
@@ -80,9 +81,9 @@ The script applies this; you do not set it by hand. Default style "notebook" (pa
 - Page: warm paper `#fbf6ee` with a faint dot grid and three soft corner shapes (peach top right, blue bottom left, green bottom right). Nothing saturated, no gradients behind text.
 - Title page: small grey course line, the `#` title centred at 27 pt, a short peach bar `#f6c89f` under it, then the overview.
 - Each `##` section starts a new page with the same centred title (22 pt) and bar.
-- Cards: white at 84 %, rounded corners, a soft shadow; a blue number dot `#3b7dd8`, the point's title at 13.5 pt and the page as a grey tag on the right; bullets inside.
+- Cards: white at 84 %, rounded corners, a soft shadow; a blue number dot `#3b7dd8`, the point's title at 13.5 pt and the page as a grey tag on the right. The point-card lines sit in a labelled column (labels in grey, 19 mm wide): keywords as pale blue tags, exam cues on a pale tint `#fbf3e2`, the self-test in blue followed by three boxes to tick (Got it / Unsure / No idea).
 - Boxes: example `#fff8ec` with a dashed blue border; self-test `#f1f6fd`; answers `#f2f7ec` with a green title; pitfall / summary `#fdf1e7` with an orange title.
-- Text `#2b2a28`, body 11.5 pt with line height 1.7, handwriting-style font (see Font above). Bold key words get a soft highlighter stroke underneath.
+- Text `#2b2a28`, body 11.5 pt with line height 1.75, handwriting-style font (see Font above). Letters 0.045 em apart in Chinese text (0.01 em in English), headings and code not spaced; Chinese paragraphs justified. Bold key words get a soft highlighter stroke underneath. These follow the user's choice of sample "B" (2026-12) and the reading research in pedagogy.md: comfortable, not decorated.
 - Tables: header in grey, thin lines between rows, no vertical lines, rows never split. Code 9 pt monospace on a light beige block.
 - Supplement markers on a pale yellow tint `#fff1c9` in `#8a5a00`.
 - Footer: course name on the left, "page / total" on the right, 8.5 pt grey.

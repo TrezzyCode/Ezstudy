@@ -37,6 +37,9 @@ MIN_POINT_MINUTES = 10
 MOCK_SHARE, REVIEW_SHARE, BUFFER_SHARE = 0.15, 0.10, 0.10
 # 50 minutes on, 10 off: a practical rhythm for long evenings, not a research claim.
 BLOCK_MINUTES, BREAK_MINUTES = 50, 10
+# Each later day of a multi-day cram opens with a retest of yesterday's misses and unsure
+# answers (successive relearning: retest across days until each is answered right).
+RELEARN_MINUTES = 15
 
 T = {
     "zh": {"cram": "临考时间块", "quick": "快速上手路径", "long": "长期学习计划", "block": "时间块", "skim": "先扫一眼前置：",
@@ -50,6 +53,8 @@ T = {
            "act_mock": "按题型限时做题，对答案、评分点、错因", "act_review": "只看速记表和错题，不再学新内容",
            "act_quick": "看懂到能用为止，跑通一个最小例子",
            "second": "第二轮", "act_second": "打乱顺序自测全部高重要度知识点，错的回原页再看",
+           "relearn": "复测", "act_relearn": "先测前一天的错题和“不确定”的题，答对才移出，答错的今天再测一次",
+           "relearn_rule": "复测规则：自测时给每题打“会 / 不确定 / 不会”，后两种记进错题表；在不同日子里连续答对 3 次才算掌握。",
            "note": "> 这是按材料信号排出的计划，不保证押中考点；时间不够时先砍低优先级，不要每块都只做一半。"},
     "en": {"skim": "Skim the prerequisites first: ", "cram": "Cram time blocks", "quick": "Quick-start path", "long": "Long-term plan", "block": "Block",
            "time": "Time", "content": "Content", "do": "How", "break": "Break", "mock": "Timed mock test",
@@ -62,6 +67,8 @@ T = {
            "act_mock": "Timed questions by type; check answers, marking points and causes", "act_review": "Cheat sheet and mistakes only; nothing new",
            "act_quick": "Learn it until you can use it; run one minimal example",
            "second": "Second pass", "act_second": "Shuffled self-test over every high point; reread the page for each miss",
+           "relearn": "Retest", "act_relearn": "Retest yesterday's misses and unsure answers first; an item leaves the list only when answered right, a miss is retested again today",
+           "relearn_rule": "Retest rule: mark every self-test answer Got it / Unsure / No idea and put the last two on the mistakes list; an item is learned after it is answered right on 3 different days.",
            "note": "> This plan follows signals in the material and does not predict the exam. When time runs short, drop low-priority points instead of doing every block halfway."},
 }
 
@@ -148,6 +155,9 @@ def plan_cram(tree: dict, hours: float, start: dt.datetime, per_day: float, lang
     # Breaks come out of the same hours, so the learning minutes shrink by 50/60.
     study = int(total * (1 - MOCK_SHARE - REVIEW_SHARE - BUFFER_SHARE)
                 * BLOCK_MINUTES / (BLOCK_MINUTES + BREAK_MINUTES))
+    days_planned = math.ceil(total / (per_day * 60)) if per_day else 1
+    # The retest slots of days 2, 3, ... come out of the learning time, with the break each displaces.
+    study -= round(RELEARN_MINUTES * (days_planned - 1) * (BLOCK_MINUTES + BREAK_MINUTES) / BLOCK_MINUTES)
     ordered = cram_order(points_of(tree))
 
     def need(p: dict) -> int:
@@ -217,6 +227,11 @@ def plan_cram(tree: dict, hours: float, start: dt.datetime, per_day: float, lang
         day_index += 1
         day_start = day_start + dt.timedelta(days=1)
         clock, day_used = day_start, 0
+        # A new day starts with the retest of yesterday's mistakes.
+        table.append((L["relearn"], clock, RELEARN_MINUTES, "", L["act_relearn"], ""))
+        rows.append((L["relearn"], f"{L['relearn']} {day_index + 1}", clock, RELEARN_MINUTES))
+        clock += dt.timedelta(minutes=RELEARN_MINUTES)
+        day_used += RELEARN_MINUTES
 
     for i, block in enumerate(blocks, start=1):
         minutes = sum(m for _, m in block)
@@ -265,7 +280,7 @@ def plan_cram(tree: dict, hours: float, start: dt.datetime, per_day: float, lang
         content = cites or names
         out.append(f"| {name} | {span} | {content or '—'} | {how} |")
     buffer_min = slack
-    out += ["", f"{L['buffer']}: {buffer_min} min", ""]
+    out += ["", f"{L['buffer']}: {buffer_min} min", "", L["relearn_rule"], ""]
     colon, sep = ("：", "、") if lang == "zh" else (": ", ", ")
     if spare:
         out.append(f"**{L['spare']}**{colon}" + sep.join(p["title"] for p in spare))
@@ -325,9 +340,11 @@ def review_offsets(days_left: int) -> list[int]:
     """Days after a stage ends for each review of it.
 
     Gaps expand (1, 3, 7, 14 days) and none is longer than about 20% of the
-    time left to the exam: Cepeda et al. (2008) found the best gap is roughly
-    10-20% of the retention interval for intervals of weeks to months. At most
-    MAX_REVIEWS reviews, all before the final review day.
+    time left to the exam: Cepeda et al. (2008) found the best gap falls from
+    about 20-40% of the retention interval at one week to 5-10% at one year.
+    Expanding and equal gaps work about as well (Latimier et al., 2021); what
+    matters is that each review is a retest. At most MAX_REVIEWS reviews, all
+    before the final review day.
     """
     offsets, day = [], 0
     for gap in (1, 3, 7, 14, 28):
@@ -367,7 +384,7 @@ def plan_long(tree: dict, weeks: int, per_day: float, start: dt.date, lang: str)
         stage_rows.append((L["stage"], L["slack"], dt.datetime.combine(slack_start, dt.time()),
                            (exam - slack_start).days * 1440))
     rows = stage_rows + review_rows
-    out += ["", f"**{L['final']}**: {exam - dt.timedelta(days=1):%m-%d}", "",
+    out += ["", L["relearn_rule"], "", f"**{L['final']}**: {exam - dt.timedelta(days=1):%m-%d}", "",
             _gantt(L["long"], rows, fmt="YYYY-MM-DD")]
     return "\n".join(out) + "\n"
 
