@@ -88,7 +88,7 @@ Then the route's other outputs from [references/modes.md](references/modes.md).
 
 **Every knowledge point is a point card** ([references/point-cards.md](references/point-cards.md)): `### Title · p.N`, then four lines (Keywords: 3–5 terms · Example: one concrete case with its page · Exam cues: the words in a question that point here · Self-test: one question), then the answer folded in `<details>`. Theory points (definitions, principles, comparisons) get an analogy plus a real-system case and "why / apply / tell apart" questions with marking points; algorithm points get a traced example. End the notes with an exam cue index table.
 
-**Question dashboard**: offer a multiple-choice practice page built from the slides and any past papers, with feedback on every option and retests of misses: `python scripts/quiz.py ezstudy-out/questions.json --out ezstudy-out/quiz.html --anki ezstudy-out/anki-cards.csv` ([references/question-dashboard.md](references/question-dashboard.md)).
+**Question dashboard**: offer multiple-choice questions and flashcards built from the slides and any past papers, with feedback on every option and retests of misses, either **in the chat** (one item per message, wait for the answer) or as a practice page: `python scripts/quiz.py ezstudy-out/questions.json --out ezstudy-out/quiz.html --anki ezstudy-out/anki-cards.csv` ([references/question-dashboard.md](references/question-dashboard.md)).
 
 Visuals, using the template that fits each point:
 

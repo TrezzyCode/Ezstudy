@@ -7,7 +7,7 @@ A practice page of A–D questions made from the slides and, when the student ha
 - Writing the questions
 - Input format
 - Commands
-- Without code execution
+- Practice in chat: questions and flashcards
 
 ## What the page does
 
@@ -70,6 +70,30 @@ python scripts/quiz.py ezstudy-out/questions.json --out ezstudy-out/quiz.html --
 
 Fix every `ERROR`, consider every `WARNING`. Give the HTML file; the Markdown (answers folded) is printed for chat. In Anki, import the CSV as "Basic" with HTML allowed; the third column is the point id.
 
-## Without code execution
+## Practice in chat: questions and flashcards
 
-Ask the questions in chat one at a time: show the stem and options, wait for the answer and how sure the student is, then give the feedback above. Keep a list of the wrong and unsure ones and ask them again at the end.
+Many students want to practise in the conversation itself, not in a separate file. Always offer both: "Practise here in chat, or open the practice page?" When they choose chat, or when code can't run, quiz them in the chat with the same `questions.json` and point cards. Never dump all the questions with answers at once.
+
+**Multiple choice in chat**
+
+1. Say the round: how many questions, which points, and "answer with a letter, and 1/2/3 for how sure you are (1 got it, 2 unsure, 3 no idea)".
+2. Show one question: number, stem, options A–D (shuffled each round), nothing else. Stop and wait.
+3. On the answer: right or wrong, why the right option is right, why the option they picked is wrong (`why_wrong`), and the source page. For exam-style courses add the model answer sentence from the slides. Then the next question.
+4. Keep a list of wrong and unsure answers. After the round, ask those again (new order) until each one is right.
+5. End with the score by point, the points still shaky, and an offer to save them (mistakes list or Anki CSV).
+
+**Flashcards in chat**
+
+Built from the point cards: front = a self-test question or a term from the exam cue index ("Define software paradigm", "THREE categories of software paradigm"); back = the model answer in the course's words, with its page.
+
+1. Show only the front. Stop and wait while the student answers from memory (typing it or saying "show").
+2. Show the back. If they typed an answer, mark which marking points they hit and which they missed.
+3. Ask them to rate it: 1 got it, 2 unsure, 3 no idea. 2 and 3 come back later in the same session; 1 is done for today.
+4. Over several days, a card counts as learned after it is right on 3 different days (modes.md, "Retest").
+
+**Rules for both**
+
+- One item per message, then wait. Do not answer for the student, and do not show the answer before they reply.
+- Use the course language for the question and the model answer; feedback in the student's language (bilingual when they asked for it).
+- Short commands the student can type: "skip", "hint", "show", "stop", "only my mistakes".
+- When the student asked for answers in the slides' wording, the back of a flashcard and the model answer are the slide sentences, cited; anything not in the slides is marked as a supplement.
