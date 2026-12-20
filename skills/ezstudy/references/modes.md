@@ -28,6 +28,7 @@ Goal: the most marks in the hours left. Never promise what will be examined.
 
 1. **Confirm the hours.** Ask for study hours available before the exam (not just the date), and the latest they will study each day. Plan in blocks of hours.
 2. **Rank.** Use the priority list (`scripts/priority_list.py`). Order: high and easy first, then high and hard, then medium; low only with time left. Ask once for past papers or the exam scope; re-rank if they arrive.
+   **With past papers, order the notes by question type, then by frequency**: group the cards by the kind of question they answer (list / explain N types, differentiate, scenario, draw or write, define), order the groups by how often they come up, and inside each group put the most frequent points first. Put the count in each card title ("· past papers 4/4") and a one-line answering pattern under each group heading (for "differentiate": define both sides, one contrast, an example each). Points never examined go last. Keep a frequency table (point, times seen, marks, card) near the top.
 3. **Plan the blocks.**
    `python scripts/study_plan.py cram ezstudy-out/knowledge-tree.json --hours H [--start "YYYY-MM-DD HH:MM"] [--per-day D] --out ezstudy-out/cram-plan.md`
    It keeps 15% for a timed mock, 10% for the final review and 10% buffer, gives high points time first (shrinking them evenly rather than dropping one when time is tight), and says plainly what it dropped. Without scripts, follow the same rules by hand.
