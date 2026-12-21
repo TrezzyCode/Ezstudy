@@ -2,7 +2,7 @@
 
 **Input**: a 15-page English lecture PDF written for this project ([`input/dsa-sorting-graphs.pdf`](input/dsa-sorting-graphs.pdf)).
 **Prompt**: "Exam tomorrow morning, I have about 4 hours tonight. Help me review this."
-**Route**: exam cram. The whole session is in [`conversation.md`](conversation.md).
+**Route**: exam cram. The whole session is in [`conversation.md`](conversation.md), with a [Chinese translation](conversation.zh-CN.md).
 
 | Screenshot | |
 |---|---|
