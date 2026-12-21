@@ -2,7 +2,7 @@
 
 **输入**：本项目自编的 2 页中文笔记（[`input/net-tcp-notes.md`](input/net-tcp-notes.md)）。
 **提问**：「下周要用 socket 写一个文件传输的小程序，这章笔记里我需要搞懂哪些？」
-**路线**：快速上手。完整过程见 [`conversation.md`](conversation.md)。
+**路线**：快速上手。完整过程见 [`conversation.md`](conversation.md)，另有[英文翻译](conversation.en.md)。
 
 | 截图 | |
 |---|---|
